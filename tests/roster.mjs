@@ -80,7 +80,7 @@ console.log('23 rigs, '+clips+' motion clips, '+casts+' valid casts by side, 46 
 const camera=new T.PerspectiveCamera(48,390/844,.1,100)
 camera.position.set(1,9,12);camera.lookAt(0,0,0);camera.updateMatrixWorld()
 const coord=(x,y)=>assert(Number.isFinite(x)&&Number.isFinite(y))
-const ctx={save(){},restore(){},beginPath(){},stroke(){},moveTo:coord,lineTo(x,y){coord(x,y);this.points++}}
+const ctx={save(){},restore(){},beginPath(){},stroke(){},moveTo:coord,lineTo(x,y){coord(x,y);this.points++},arc(x,y,r){coord(x,y);assert(r>0)},fill(){},createRadialGradient(x,y,a,b,c,r){coord(x,y);coord(a,r);return {addColorStop(){}}}}
 const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id))
 assert.deepEqual(Object.keys(techniques).sort(),active.sort())
 for(const id of active){

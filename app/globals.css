@@ -807,3 +807,8 @@ input::placeholder{color:#97a5b9}
  .guide .downloadProject{margin-top:6px;font-size:12px}
  .guide .credit{font-size:11px;margin:2px 0 0}
 }
+/* Kill notice, left of the field like the War3 message area. */
+.killFeed{position:absolute;left:max(10px,env(safe-area-inset-left));top:38%;z-index:7;pointer-events:none;display:grid;gap:6px;max-width:min(70vw,460px)}
+.killFeed p{margin:0;display:grid;gap:1px;font:600 clamp(13px,3.4cqw,18px)/1.25 var(--serif);color:#f2efe6;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px #000}
+.killFeed b{font-weight:700}
+.mobilePlay .killFeed{top:30%}
