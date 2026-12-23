@@ -47,14 +47,14 @@ export function BattleControls({engine,blocked,attack,alive,touch=false}){
   </button>
  </div>
 }
-export default function Field({attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,observe,training}){
+export default function Field({attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
  const canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
  const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(true)
  const [perf,measure]=useState(null),[details,inspect]=useState(false)
  const [tools,showTools]=useState(false),[loaded,progress]=useState(0)
  useEffect(()=>{onLoad(engine?9:loaded)},[engine,loaded,onLoad])
  const tactical=view===2
- state.current={waiting,paused,measure,progress,training,info,send,blocked,dismiss,failed,mode,touch,preview,target,aimAt}
+ state.current={waiting,paused,measure,progress,training,info,send,blocked,dismiss,failed,mode,touch,preview,target,aimAt,cancelTarget}
  useEffect(()=>{observe.current.camera=['follow','overhead','map'][view]},[view,observe])
  useEffect(()=>{
   const stop=new AbortController()
