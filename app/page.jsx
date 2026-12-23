@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
-import {Volume2,VolumeX,Maximize,Minimize,ScrollText,BookOpen,Users,UserRound,Dices,LogOut,Coins,Swords,X,Signal,ChevronLeft,Check,Flag,Heart,Footprints,Box,RotateCcw,Play,Pause} from 'lucide-react'
-import {heroes,portrait,teams,defaultHero,canJoin} from '../lib/heroes'
+import {Volume2,VolumeX,Maximize,Minimize,ScrollText,BookOpen,Users,UserRound,Dices,LogOut,Coins,Swords,X,Signal,ChevronLeft,Check,Heart,Footprints,Box,RotateCcw,Play,Pause} from 'lucide-react'
+import {heroes,portrait,teams,defaultHero,canJoin,emblem} from '../lib/heroes'
 import Battle from './battle'
 import {connectStudio} from '../lib/studio'
 import {castMotion} from '../lib/techniques'
@@ -59,7 +59,7 @@ export function Guide(){return <div className="guide">
  <h3>手機操作</h3><p>手機會自動開啟觸控模式。左手推搖桿移動，放開即停。點右側「攻擊」會追擊最近的敵軍，重新推搖桿可改變方向。搖桿與攻擊鍵這一排不會轉動鏡頭，在上方戰場拖曳可轉向，雙指可縮放。點敵人追擊，輕點下方技能自動選敵。長按方向或範圍技能，再點地面，能自己指定落點。點右上角的鏡頭選單，可切換搖桿或鍵鼠。</p>
  <h3>移動與交戰</h3><p>用方向鍵移動，也可點地面或小地圖。點右下方「攻擊」追擊最近的敵人，或直接點敵人指定目標。按空白鍵停止。停下會自動攻擊範圍內的敵人。技能從左到右依序為 W、E、R、T。被動技能自動生效，不需要按鍵。信長的 W 施放遠雷遙，沿鎖定方向貫穿敵軍。E 在目標附近連發兩波厄災之棘。R 壓切為常駐被動，6 級解鎖 T 障壁深紅。武將頭上的綠條或紅條表示生命，藍條表示法力。遠雷遙、厄災之棘、障壁深紅分別消耗 100、140、200 點法力。靠近主城能加快回復。擊倒敵人或在附近參戰可獲得經驗，升級後點紅色十字強化技能。近戰出手後可以拉開距離閃避，遠程攻擊會在飛行結束時命中。</p>
  <p>未啟用 WebGL 2 時會改用軟體繪製 3D 畫面。若模型載入失敗，則使用平面地圖，點擊移動、按 S 停止、按 W、E、R、T 施放主動技能。</p>
- <h3>軍資與裝備</h3><p>起始 500 金，每秒增加 6 金，擊倒敵軍另有獎勵。中途參戰可領取場上真人玩家的最高累積收入。按 B 或點商店購買物品。點背包圖示或按 1、2、3 使用烤乳豬、雷之卷或清酒。巨斧買入後自動生效，圖示會顯示在右上方的裝備格。技能升級的「＋」在第二排最右邊。</p>
+ <h3>軍資與裝備</h3><p>起始 500 金，每秒增加 6 金，擊倒敵軍另有獎勵。中途參戰可領取場上真人玩家的最高累積收入。按 B 或點商店購買物品。點背包圖示或按 1、2、3 使用烤乳豬、雷之卷或清酒。巨斧、具足、念珠、名刀、南蠻胴和陣羽織等常駐裝備買入後自動生效，每種限一件。技能升級的「＋」在第二排最右邊；技能全部滿級後，可用剩餘點數學習黃十字「屬性加成」。</p>
  <p className="downloadProject"><a href="/Sengoku-Dojo.zip" download>下載 OhMyGame 演武專案（ZIP）</a></p>
  <p className="credit">單機試玩採用 <a href="https://github.com/WhiteTowerAI/ohmygame" target="_blank" rel="noreferrer">OhMyGame</a> 房間模擬器 · <a href="./ohmygame-LICENSE.txt" target="_blank" rel="noreferrer">Apache 2.0</a></p>
  </div>}
@@ -74,7 +74,7 @@ function HeroList(){
    <div className="heroFactions">{[...teams,'中立武將'].map((name,side)=>{
     const group=heroes.filter(h=>h.side===side)
     return <section key={name} aria-label={name} className={'factionList side'+side}>
-     <h3>{name}<span>{group.length} 位{side===2?'共用':'專屬'}</span></h3>
+     <h3><img className="emblem" src={emblem(side)} alt=""/>{name}<span>{group.length} 位{side===2?'共用':'專屬'}</span></h3>
      <p>{side===2?'兩軍皆可從港口招募':<>加上中立武將，共可選 {heroes.filter(h=>canJoin(h.face,side)).length} 位</>}</p>
      <div>{group.map(h=><button key={h.id} onClick={e=>{lastButton.current=e.currentTarget;inspect(h)}}>
       <img src={'/btn-'+h.art+'.png'} alt=""/>
@@ -201,7 +201,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <div className="campMap"><img alt="" src="/encampment.webp"/>
  <button className={'marker fort'+(neutral?'':' active')} aria-label="武將帳篷" onClick={()=>change(team)}>武將帳篷</button>
  <button className={'marker port'+(neutral?' active':'')} aria-label="中立港口" onClick={()=>select(heroes.find(a=>a.side===2).face)}>中立港口</button></div>
- <nav>{teams.map((n,t)=><button key={n} disabled={full[t]&&team!==t} onClick={()=>neutral?setTeam(t):change(t)} aria-pressed={team===t}><Flag size={15}/>{n}{full[t]?'（已滿）':''}</button>)}</nav>
+ <nav>{teams.map((n,t)=><button key={n} disabled={full[t]&&team!==t} onClick={()=>neutral?setTeam(t):change(t)} aria-pressed={team===t}><img className="emblem" src={emblem(t)} alt=""/>{n}{full[t]?'（已滿）':''}</button>)}</nav>
  <div className="greenRing"/><div className="campActor"><CampActor key={hero} hero={hero} team={team} skill={skill}/></div>
  <button className="inspectUnit" onClick={inspect}><Box size={15}/>查看模型</button>
  <div className="campTip">{chosen?<><b>{chosen.name}　{chosen.passive?'被動':chosen.cost[0]+' 法力　'+chosen.cd[0]+' 秒'}</b><br/>{chosen.tips[0]}</>:neutral?'中立武將可加入兩軍，點上方旗幟換隊':'點武將頭像選角，點技能預覽動作'}</div>
@@ -211,7 +211,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <div className="briefStats"><strong>{h.name}</strong>
  <small>{neutral?'中立武將':teams[team]} · {h.range===83?'近戰':'遠程'}</small>
  <div><img alt="生命" src="/power.webp"/>{h.hp}<span>法力 {h.mp}</span></div>
- </div><img className="badgeArt" alt="" src="/insignia.webp"/>
+ </div><img className="badgeArt" alt={neutral?'中立武將':teams[team]} src={emblem(neutral?2:team)}/>
  </div>
  <div className="skillStrip" aria-label="技能動作預覽">
  {h.slots.map(({key,i,skill:s})=><button aria-pressed={skill===i} key={s.id} onClick={()=>peek(skill===i?null:i)}><em>{key}</em><span>{s.name}{s.passive?'（被動）':''}</span></button>)}
@@ -220,7 +220,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  {[...teams,'中立'].map((name,side)=>{
   const group=heroes.filter(a=>a.side===side)
   return <div className={'company side'+side} key={side} role="group" aria-label={name+'武將 '+group.length+' 位'}>
-   <b>{name}<small>{group.length} 位</small></b>
+   <b><img className="emblem" src={emblem(side)} alt=""/>{name}<small>{group.length} 位</small></b>
    <div>{group.map(a=>{
     const taken=used.includes(a.face),locked=side!==2&&full[side]&&side!==team
     return <button key={a.id} disabled={taken||locked} aria-label={a.name} title={a.name} aria-pressed={hero===a.face} onClick={()=>select(a.face)}>
@@ -230,7 +230,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
   </div>
  })}
  </section>
- <div className="deployRow"><span>{teams[team]}{online?'　最多 5 對 5':''}</span>
+ <div className="deployRow"><span><img className="emblem" src={emblem(team)} alt=""/>{teams[team]}{online?'　最多 5 對 5':''}</span>
  {!online&&<div className="drillMode" role="group" aria-label="試玩難度">
  {[true,false].map(flag=><button key={String(flag)} aria-pressed={easy===flag} onClick={()=>setEasy(flag)}>{flag?'入門':'標準'}</button>)}
  </div>}
@@ -381,13 +381,13 @@ function OnlinePage({practice}){
  <div className="halltop"><Title/><h2>對戰大廳</h2><div className="spacer"/><span>{me.name}</span><button onClick={()=>send('logout')}><LogOut/>登出</button></div>
  <div className="hallbody"><section className="frame armies"><div className="head"><h3><Users/>在線玩家　{count} / 10</h3><button onClick={()=>show("guide")}><BookOpen/>指南</button></div>
  <div className="members">{info.players.filter(a=>a.slot==null||!active).map(a=><span key={a.id}>{a.name}{me.id===a.id?'（你）':''} · 待命</span>)}</div>
- <div className="teams">{teams.map((n,t)=><div key={t} className={'team t'+t+((active&&me.slot!=null?me.t:team)===t?' picked':'')}><button onClick={()=>choose(t)} disabled={active&&me.slot!=null}><Flag/>{n}<small>{lineups[t].length} / 5</small>{(active&&me.slot!=null?me.t:team)===t&&<Check/>}</button>
+ <div className="teams">{teams.map((n,t)=><div key={t} className={'team t'+t+((active&&me.slot!=null?me.t:team)===t?' picked':'')}><button onClick={()=>choose(t)} disabled={active&&me.slot!=null}><img className="emblem" src={emblem(t)} alt=""/>{n}<small>{lineups[t].length} / 5</small>{(active&&me.slot!=null?me.t:team)===t&&<Check/>}</button>
  {lineups[t].map(p=><div key={p.id}><i style={portrait(heroes[p.hero].face)}/>{p.name} </div>)}
  {bots[t].map(u=><div key={'bot'+u.id} title={heroes[u.hero].name}><i style={portrait(u.hero)}/>電腦 · {['上路','中路','下路'][u.lane]}</div>)}
  {Array.from({length:5-lineups[t].length-bots[t].length},(_,i)=><div key={i}>空位</div>)}</div>)}</div>
  <small>{active&&me.slot!=null?'你已出戰，可隨時返回戰場。':'點軍旗換隊。人數只計真人，電腦會跟著對手換路。'}</small>
  </section>
- <section className="frame select"><div className="rosterHint"><img src="/tent.webp" alt=""/><div><h3>{teams[active&&me.slot!=null?me.t:team]}</h3><small>{active&&me.slot!=null?heroes[me.hero].name:'武將帳篷 · 中立港口'}</small></div></div>
+ <section className="frame select"><div className="rosterHint"><img src={emblem(active&&me.slot!=null?me.t:team)} alt=""/><div><h3>{teams[active&&me.slot!=null?me.t:team]}</h3><small>{active&&me.slot!=null?heroes[me.hero].name:'武將帳篷 · 中立港口'}</small></div></div>
  <div className="join"><div><b>{teams[active&&me.slot!=null?me.t:team]}</b><span><Coins size={17}/>{me.slot!=null&&active?g.units.find(a=>a.owner===me.id)?.coins:info.grant} 金</span></div>
  <button className="primary" disabled={waiting||(me.slot==null&&lineups[team].length>=5)} onClick={()=>{prepareAudio();active&&me.slot!=null?back(false):show('camp')}}>{active?me.slot!=null?'返回戰場':lineups[team].length===5?'該隊已滿':'選擇武將':'選擇武將'}</button></div>
  </section></div></div>}

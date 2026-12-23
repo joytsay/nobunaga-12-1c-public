@@ -775,3 +775,15 @@ input::placeholder{color:#97a5b9}
 }
 .campActor canvas.campSpell{position:absolute;inset:0;pointer-events:none}
 .sigil .seal{font:900 clamp(11px,3cqw,16px)/1 var(--serif);position:absolute;inset:2px;display:grid;place-items:center;padding-bottom:15%;text-shadow:0 1px 2px #000;border:1px solid #e8c99055}
+/* Team crests (public/emblem-0..2.webp) beside every army name. */
+.emblem{display:inline-block;width:1.3em;height:1.3em;object-fit:contain;vertical-align:-.3em;flex:none;margin:0 .25em;filter:drop-shadow(0 1px 1px #000)}
+.company>b .emblem{width:1.9em;height:1.9em;margin:0 0 2px}
+.factionList h3 .emblem{width:1.6em;height:1.6em;margin:0}
+.campReport>img.badgeArt{object-fit:contain;padding:8%;filter:drop-shadow(0 1px 2px #000)}
+.rosterHint img{background:#120d09;padding:3px;object-fit:contain;aspect-ratio:1}
+/* Shop groups, drawn gear seals and the attribute-bonus yellow cross */
+.battle .storeGroup{margin:8px 0 2px;font-size:13px;color:#c9a24b;letter-spacing:.2em;border-bottom:1px solid #c1933255}
+.item .gearSeal{display:grid;place-items:center}
+.attrCross{background:#120d04!important;box-shadow:0 0 0 1px #c19332!important}
+.attrCross:before,.attrCross:after{content:'';position:absolute;left:50%;top:50%;background:linear-gradient(#ffe36a,#e0a91c);box-shadow:0 0 6px #ffd23f99;transform:translate(-50%,-50%)}
+.attrCross:before{width:24%;height:70%}.attrCross:after{width:70%;height:24%}

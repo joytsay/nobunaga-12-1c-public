@@ -1,7 +1,7 @@
 'use client'
-import {useState,useEffect,useRef} from 'react'
+import {Fragment,useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
-import {heroes,portrait,items,teams,skillLevel,itemCD} from '../lib/heroes'
+import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats} from '../lib/heroes'
 import {lanes,shield} from '../lib/arena'
 import {Volume2,VolumeX,Footprints,ShoppingBag,Shield,Coins,BookOpen,X,Swords,Flame,Wind,Zap,Sun,Moon,Users,Flag,Plus,Pause,Play,RotateCcw,ChevronsRight,Check} from 'lucide-react'
 import {enableAudio,sound,prepareAudio} from '../lib/sound'
@@ -17,7 +17,7 @@ function Muster({info,loaded}){
  return <section className="muster" role="status">
   <div className="bannerArt"><h2>信長之野望　12.1c</h2><img alt="信長之野望" src="/load-cover.webp"/></div>
   <div className="musterTeams">{teams.map((n,t)=><div key={t}>
-   <h4>{n}</h4>
+   <h4><img className="emblem" src={emblem(t)} alt=""/>{n}</h4>
    {info.game.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=>
    <div key={u.id} className={'seat'+(info.me===u.owner?' chief':'')}><b style={{color:colors[u.id]}}>{info.players.find(p=>p.id===u.owner)?.name||'電腦 '+(u.id%5+1)}</b><small>{heroes[u.hero].name}</small></div>)}
   </div>)}</div>
@@ -25,6 +25,12 @@ function Muster({info,loaded}){
  </section>
 }
 function art(col,row){return {backgroundPosition:(col*100/3)+'% '+(row*50)+'%'}}
+// New gear has no sprite in loot.webp; draw a lacquered seal instead.
+const gearTint=['','','','','150,180,210','140,110,230','230,230,240','200,150,90','220,60,60']
+function itemIcon(i){
+ if(i<4)return {className:'pocket hasItem',style:art(i,0)}
+ return {className:'sigil gearSeal',style:{background:'radial-gradient(ellipse at 48% 60%,rgba('+gearTint[i]+',.55),#08090b 81%)',color:'rgb('+gearTint[i]+')'},children:<span className="seal" aria-hidden="true">{items[i][0].slice(-2)}</span>}
+}
 // Missing Warcraft base-game icons are represented by a short skill seal.
 function skillArt(s){
  if(s.art)return {backgroundImage:'url(/btn-'+s.art+'.png)',backgroundSize:'cover'}
@@ -115,7 +121,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  return <div className={'battle'+(touch&&!err?' mobilePlay':'')}>
  {target!=null&&<button className="targetHint" onClick={()=>{targetSkill(null);aim(null)}}>{h.skills[target].name} · 點選地面施放　× 取消</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
- <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue">織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍</span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
+ <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
  <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} aimAt={aimAt} touch={touch} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
@@ -195,11 +201,13 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   const detail=s.tip
   return <button key={i} className="item" disabled={paused||!you.points||full||you.level<required} onClick={()=>{send('learn',{i});train(false)}}><i className="sigil" style={skillArt(s)}>{seal(s)}</i><span>{key}　{s.name}　等級 {lvl}<small>{detail}</small></span><b>{full?'已滿級':you.level<required?'需 '+required+' 級':s.passive?'被動':s.cost+' 法力'}</b><Plus/></button>
  })}
+ {(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max
+  return <button className="item" disabled={paused||!you.points||full} onClick={()=>{send('learn',{i:4});train(false)}}><i className="sigil attrCross" aria-hidden="true"/><span>屬性加成　等級 {lvl}<small>每級生命 +{bonusStats.hp}、法力 +{bonusStats.mp}、攻擊 +{bonusStats.atk}，最多 {bonusStats.max} 級。技能點滿後可用剩餘點數學習。</small></span><b>{full?'已滿級':lvl+'/'+bonusStats.max}</b><Plus/></button>})()}
  </aside>}
  {shop&&!g.winSide&&<aside className="frame store"><div className="head"><h3>軍備商店</h3><button aria-label="關閉商店" onClick={()=>set(false)}><X/></button></div>
- {items.map(([name,cost,desc],i)=><button className="item" key={i} disabled={paused||you.coins<cost||you.bag[i]>=(i===3?1:3)} onClick={()=>send('buy',{i})}><i className="pocket hasItem" style={art(i,0)}/><span>{name} · {you.bag[i]}/{i===3?1:3}<small>{desc}</small></span><b>{cost} 金</b><Plus/></button>)}</aside>}
+ {items.map(([name,cost,desc],i)=><Fragment key={i}>{i===3&&<h4 className="storeGroup">常駐裝備</h4>}{i===0&&<h4 className="storeGroup">消耗品</h4>}<button className="item" disabled={paused||you.coins<cost||(you.bag[i]||0)>=stackLimit(i)} onClick={()=>send('buy',{i})}><i {...itemIcon(i)}/><span>{name} · {you.bag[i]||0}/{stackLimit(i)}<small>{desc}</small></span><b>{(you.bag[i]||0)>=stackLimit(i)&&i>2?'已裝備':cost+' 金'}</b><Plus/></button></Fragment>)}</aside>}
  {(score||!!g.winSide)&&<section className="veil"><div className="frame results"><div className="head"><h2>{!g.winSide?'戰況總覽':g.winSide===you.t+1?'我軍勝利':'我軍戰敗'}</h2>{!g.winSide&&<button onClick={()=>stats(false)}><X/></button>}</div>
- <div className="teams">{teams.map((n,t)=><div key={n}><h3 className={t?'blue':'red'}>{n}　{g.score[t]}</h3><small>玩家　　擊殺 / 陣亡</small>{g.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=><div key={u.id} className="result"><div>{info.players.find(p=>p.id===u.owner)?.name||'電腦 '+(u.id%5+1)}</div><b>{u.kills} / {u.deaths}</b></div>)}</div>)}</div>
+ <div className="teams">{teams.map((n,t)=><div key={n}><h3 className={t?'blue':'red'}><img className="emblem" src={emblem(t)} alt=""/>{n}　{g.score[t]}</h3><small>玩家　　擊殺 / 陣亡</small>{g.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=><div key={u.id} className="result"><div>{info.players.find(p=>p.id===u.owner)?.name||'電腦 '+(u.id%5+1)}</div><b>{u.kills} / {u.deaths}</b></div>)}</div>)}</div>
  <button className="primary" onClick={back}>{drill?'返回單機試玩':'返回大廳'}</button>
  </div></section>}
  </div>

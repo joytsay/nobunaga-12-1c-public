@@ -88,6 +88,15 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  assert.equal(action(s,'A',{type:'learn',i:1},100),undefined)
  assert.equal(u.points,0)
  assert.equal(u.ranks[1],2)
+ // Yellow cross: leftover points become flat stats.
+ u.points=1;const hp=u.max,atk=u.atk
+ assert.equal(action(s,'A',{type:'learn',i:4},100),undefined)
+ assert.equal(u.attr,1);assert.equal(u.max,hp+120);assert.equal(u.atk,atk+5);assert.equal(u.points,0)
+ // Gear stacks once and adds its stats.
+ u.coins=5000;const cap=u.capacity
+ assert.equal(action(s,'A',{type:'buy',i:5},100),undefined)
+ assert.equal(u.capacity,cap+350);assert.equal(u.regen,6)
+ assert.equal(action(s,'A',{type:'buy',i:5},100),'已擁有此裝備')
 }
 {
  const {s,u,v}=duel(false)
@@ -104,7 +113,7 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  assert.equal(action(s,'A',{type:'buy',i:0},900),undefined)
  u.hp-=300;u.mana=0
  assert.equal(action(s,'A',{type:'use',i:0},900),undefined)
- assert.equal(u.hp,u.max-100);assert.equal(u.mana,100)
+ assert.equal(u.hp,u.max);assert.equal(u.mana,100+Math.round(u.capacity*.15))
  assert.equal(u.itemReady[0],409);assert.equal(u.bag[0],0)
  action(s,'A',{type:'buy',i:0},900)
  assert.equal(action(s,'A',{type:'use',i:0},900),'物品冷卻中')
