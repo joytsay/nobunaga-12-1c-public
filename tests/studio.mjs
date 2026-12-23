@@ -5,7 +5,7 @@ import {connectStudio,tuning} from '../lib/studio.js'
 import {training} from '../lib/practice.js'
 import {reach} from '../lib/ranges.js'
 
-for(const test of ['tests/roster.mjs','tests/arena.mjs','tests/world.mjs','tests/pacing.mjs','tests/rigs.mjs','tests/general.mjs','tests/mobile-sync.mjs','tests/drill-parity.mjs','tests/geometry.mjs','tests/combat.mjs','server/rules.test.ts']){
+for(const test of ['tests/roster.mjs','tests/arena.mjs','tests/world.mjs','tests/pacing.mjs','tests/rigs.mjs','tests/general.mjs','tests/mobile-sync.mjs','tests/drill-parity.mjs','tests/geometry.mjs','tests/combat.mjs','tests/orders.mjs','server/rules.test.ts']){
  execFileSync(process.execPath,[test],{stdio:'inherit'})
 }
 const read=p=>JSON.parse(readFileSync(p,'utf8'))

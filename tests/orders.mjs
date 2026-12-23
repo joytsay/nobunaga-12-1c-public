@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict'
+import {action,view} from '../lib/arena.js'
+import {applyMoves,command,roomReply,unpackRoom,rulesVersion} from '../lib/roomwire.js'
+
+// Journaled hero orders must replay identically on the host and the client.
+const now=1000000,s={players:[],game:null}
+action(s,'k',{type:'login',name:'a'},now)
+action(s,'k',{type:'join',hero:0,t:0},now)
+const me=s.players[0].id,host=()=>JSON.parse(JSON.stringify(s))
+let base={...view(s,'k'),rev:1,now}
+for(const [n,order] of [{type:'cast',i:1},{type:'cast',i:1},{type:'learn',i:0},{type:'buy',i:0},{type:'use',i:0}].entries()){
+ const event={...command(order),id:me,at:base.now+100},at=event.at+20
+ const server=host(),errors=[]
+ server.game=structuredClone(base.game)
+ applyMoves(server.game,[event],at,(e,error)=>errors.push(error))
+ assert.equal(errors.length,1,'order '+n+' ran')
+ const c={key:'k',wire:2,rules:rulesVersion,knownRev:base.rev,knownTime:base.now}
+ const next=unpackRoom(base,roomReply(server,c,base.rev+1,at,[event]))
+ assert(next,'client accepts the delta')
+ assert.deepEqual(JSON.parse(JSON.stringify(next.game)),JSON.parse(JSON.stringify(server.game)))
+ base=next
+}
+assert.equal(command({type:'logout',i:0}),undefined)
+console.log('Verified journaled hero orders replay identically.')
