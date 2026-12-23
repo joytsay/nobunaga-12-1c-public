@@ -787,3 +787,7 @@ input::placeholder{color:#97a5b9}
 .attrCross{background:#120d04!important;box-shadow:0 0 0 1px #c19332!important}
 .attrCross:before,.attrCross:after{content:'';position:absolute;left:50%;top:50%;background:linear-gradient(#ffe36a,#e0a91c);box-shadow:0 0 6px #ffd23f99;transform:translate(-50%,-50%)}
 .attrCross:before{width:24%;height:70%}.attrCross:after{width:70%;height:24%}
+/* Build version tag: main menu top centre, loading screen top right */
+.versionTag{position:absolute;z-index:40;font:600 12px/1 var(--serif);letter-spacing:.08em;color:#f3dfa8;background:#0d0b08b3;border:1px solid #c1933299;border-radius:3px;padding:4px 7px;pointer-events:none;text-shadow:none}
+.menuVersion{top:calc(env(safe-area-inset-top) + 8px);left:50%;transform:translateX(-50%)}
+.musterVersion{top:calc(env(safe-area-inset-top) + 8px);right:calc(env(safe-area-inset-right) + 10px)}
