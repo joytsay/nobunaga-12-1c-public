@@ -8,6 +8,7 @@ import {castMotion} from '../lib/techniques'
 import {newer,unpackRoom,acknowledge,rulesVersion} from '../lib/roomwire'
 import {roomTiming} from '../lib/movement'
 import {training} from '../lib/practice'
+import {gameVersion} from '../lib/version'
 import {prepareAudio,sound} from '../lib/sound'
 
 const samples=['風林火山','風之旅人','雲間鶴','真田丸','月下行者','雪國浪人','山嵐','甲斐之虎','曉之影','春日山','流星','霜夜']
@@ -364,6 +365,7 @@ function OnlinePage({practice}){
  const bots=[0,1].map(t=>active&&!playing?g.units.filter(u=>u.kind==='hero'&&u.t===t&&!u.owner):[])
  return <main className={playing?'playing':me?'entered':'login'}>
  {!playing&&<><div className="wallpaper" role="img" aria-label="冰封高塔與左側的織田信長"/><Snow/></>}
+ {!playing&&<span className="versionTag menuVersion">v{gameVersion}</span>}
  {!playing&&me&&<Music/>}
  {!me?<><h1 className="brand" aria-label="《信長之野望》12.1c"><img src="/crest.webp" alt="《信長之野望》"/><span>12.1c</span></h1>
  <div className="ironmenu"><div className="suspension" aria-hidden="true"><i/><i/></div>
