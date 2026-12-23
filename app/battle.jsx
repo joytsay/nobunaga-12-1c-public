@@ -78,7 +78,17 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   if(['AUcs','AOsh','AHbz','AEbl','AUin','ANrf','ANrc','ANsy','ANsi'].includes(h.skills[i].base))
    delay.current=setTimeout(()=>{held.current=true;targetSkill(i);sound('select',.55)},320)
  }
- function aimAt(x,y){if(target!=null){send('cast',{i:target,x,y});flash(target);targetSkill(null);aim(null)}}
+ // target -1 is the Warcraft III attack command (A, then left click).
+ function aimAt(x,y,id){
+  if(target==null)return
+  if(target<0)send('move',{x,y,target:Number.isSafeInteger(id)?id:null})
+  else{send('cast',Number.isSafeInteger(id)?{i:target,x,y,target:id}:{i:target,x,y});flash(target)}
+  targetSkill(null);aim(null)
+ }
+ const cancelTarget=()=>{targetSkill(null);aim(null)}
+ // Skills with a cast range wait for a left click in keyboard-and-mouse mode.
+ const self=useRef();self.current=you
+ const aimed=i=>{const s=skillLevel(self.current,i);return !s.passive&&s.rng>0}
 
  const paused=!!drill?.paused
  observe.current.controls=touch?'touch':'keyboard'
@@ -102,18 +112,23 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
    if(paused)return
    if(k==='escape'){targetSkill(null);set(false);stats(false);train(false)}
    if(k==='b'){train(false);set(v=>!v)}
+   if(k==='o'){set(false);train(v=>!v)}
    if(shop||score||upgrading)return
    if(k==='s'&&err)commands.current('hold')
-   if('123'.includes(k))commands.current('use',{i:Number(k)-1})
+   const item={Digit1:0,Digit2:1,Digit3:2,Numpad7:0,Numpad8:1,Numpad4:2}[e.code]??('123'.includes(k)&&!e.code?Number(k)-1:null)
+   if(item!=null)commands.current('use',{i:item})
+   if(!touch&&k==='a'){e.preventDefault();clearHold();aim(null);targetSkill(-1);return}
    const slot=h.slots.find(({key})=>e.code==='Key'+key||(!e.code&&k===key.toLowerCase()))
    if(slot&&!slot.skill.passive){
     e.preventDefault()
-    clearHold();targetSkill(null);aim(null)
+    clearHold();aim(null)
+    if(!touch&&aimed(slot.i)){targetSkill(slot.i);return}
+    targetSkill(null)
     commands.current('cast',{i:slot.i});flash(slot.i)
    }
   }
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)
- },[overlay,g.winSide,waiting,err,paused,shop,score,upgrading,!!drill,h])
+ },[overlay,g.winSide,waiting,err,paused,shop,score,upgrading,!!drill,h,touch])
  function click(e){
   e.preventDefault()
   if(paused)return
@@ -125,10 +140,10 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   send('move',{x,y,target:id?+id:null})
  }
  return <div className={'battle'+(touch&&!err?' mobilePlay':'')}>
- {target!=null&&<button className="targetHint" onClick={()=>{targetSkill(null);aim(null)}}>{h.skills[target].name} · 點選地面施放　× 取消</button>}
+ {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
- <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} aimAt={aimAt} touch={touch} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
+ <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
@@ -190,7 +205,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     onPointerEnter={e=>{if(!s.passive&&e.pointerType==='mouse')aim(i)}} onPointerLeave={()=>aim(null)}
     onPointerDown={()=>{if(!s.passive)holdSkill(i)}} onPointerUp={()=>{clearHold();aim(null)}}
     onPointerCancel={()=>{clearHold();aim(null)}} onContextMenu={e=>e.preventDefault()}
-    onClick={()=>{if(!held.current&&!s.passive){targetSkill(null);send('cast',{i});flash(i)}held.current=false}}>
+    onClick={()=>{if(!held.current&&!s.passive){if(!touch&&aimed(i))targetSkill(i);else{targetSkill(null);send('cast',{i});flash(i)}}held.current=false}}>
     {seal(s)}
     {cd>0&&<b className="cooldown" style={{'--remain':(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360+'deg'}}>{cd}</b>}
     <span className="skillKey">{key}</span>
