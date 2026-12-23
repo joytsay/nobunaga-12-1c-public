@@ -1,0 +1,20 @@
+{
+  "id":"riverfront",
+  "version":2,
+  "viewport":{"width":1440,"height":900},
+  "nodes":[
+    {"id":"river","type":"document","title":"中路交戰與攻城","data":{"documentId":"river"}},
+    {"id":"art","type":"document","title":"美術與聲音","data":{"documentId":"art"}},
+    {"id":"lab","type":"document","title":"試玩流程與驗收","data":{"documentId":"lab"}},
+    {"id":"rules","type":"file","title":"對局規則","data":{"path":"server/rules.js"}},
+    {"id":"arena","type":"file","title":"戰鬥判定","data":{"path":"lib/arena.js"}},
+    {"id":"checks","type":"file","title":"房間測試","data":{"path":"server/rules.test.ts"}}
+  ],
+  "edges":[],
+  "editorLayout":{"version":1,"view":"canvas","viewport":{"x":40,"y":44,"zoom":0.8},"nodes":{
+    "river":{"x":0,"y":0,"width":456,"height":552},
+    "art":{"x":508,"y":0,"width":456,"height":552},
+    "lab":{"x":1016,"y":0,"width":456,"height":552},
+    "rules":{"x":0,"y":630},"arena":{"x":508,"y":630},"checks":{"x":1016,"y":630}
+  }}
+}

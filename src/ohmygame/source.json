@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/WhiteTowerAI/ohmygame",
+  "commit": "12f7e671c7db48ec2e55f2d1d1e81435d21e82ed",
+  "license": "Apache-2.0",
+  "blobs": {
+    "LICENSE": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "packages/game-sdk/src/define-game.ts": "4f4f97466159fbed22bb935dcc143bbc4921d786",
+    "packages/game-sdk/src/host.ts": "8dacb452505ac6d5953bedcd1e3726ccef84dc8d",
+    "packages/game-sdk/src/multiplayer-protocol.ts": "5ac79d6c5151aead179bdc0d9c8676dda72a2636",
+    "packages/game-sdk/src/playtest.ts": "349126ec4a20de69058cbe2673150eeb14990a1f",
+    "packages/game-sdk/src/rules.ts": "39d6c052362f159cc8f08890174ac56d605a252c",
+    "packages/game-sdk/src/testing.ts": "919999b02b66b6353e7d5c86f5cd233749d618be"
+  }
+}

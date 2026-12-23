@@ -1,2 +1,38 @@
-# nobunaga-12-1c-public
-《信長之野望》12.1c 網頁遊戲的公開討論區。歡迎透過 Issues 回報問題或提出建議。
+# 《信長之野望》12.1c 網頁版
+
+第 12 版的可攜式原始碼。玩家以暱稱加入兩隊各五人的戰局，也可以進入演武場，由九位電腦武將陪練。武將帳篷提供織田軍 7 位和聯合軍 10 位專屬武將，港口提供 6 位共同可選的中立武將。選角可預覽模型和動作。部分技能與特效為網頁版近似實作。專案收尾與交付規則見 AGENTS.md。
+
+## 本機啟動
+
+建議使用 Node.js 24、npm 和 Git。建置命令也會呼叫系統的 zip 及 unzip。Windows 可在 WSL 中執行。
+
+首次啟動時，先在專案根目錄安裝套件、建置遊戲並建立本機 D1 資料表。
+
+```sh
+npm run install:ci
+npm run build
+node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_arena.sql
+npm start
+```
+
+開啟終端機顯示的本機網址。再次啟動已建置的版本只需執行 `npm start`。開發時使用 `npm run dev`。資料表只需建立一次。
+
+| 位置 | 用途 |
+| --- | --- |
+| `/` | 暱稱登入、線上大廳與 5v5 |
+| `/?practice=1` | 演武場 |
+| `/?practice=1&model=1` | 織田信長 3D 模型與動畫 |
+
+## 專案結構
+
+- `app/` 包含 React 介面與房間 API。
+- `lib/` 包含 Three.js 戰場、人物骨架、軟體繪圖、遊戲規則與音效。
+- `public/` 包含 GLB、貼圖、介面與音訊。
+- `drizzle/` 包含 D1 結構。玩家資料和本機資料庫不隨專案提供。
+- `server/` 與 `src/ohmygame/` 包含演武模擬器和 SDK。
+
+## 驗證與匯出
+
+執行 `npm run test:studio` 測試角色動畫、房間同步、戰鬥、輸入與完整對局。執行 `npm run export:dojo` 產生可匯入 OhMyGame 的單機演武專案 `public/Sengoku-Dojo.zip`。完整多人模式使用 Vinext、Cloudflare Workers 和 D1，部署時需設定自己的 DB 綁定並執行資料庫遷移。單純推送到 GitHub 不會更新既有網站。
+
+這份匯出已去除來源網站的專案識別碼和部署歷史。第三方程式碼授權請參閱 `public/ohmygame-LICENSE.txt`、`scripts/vite/sites-vite-plugin.LICENSE` 和 `vendor/`。遊戲素材不包含在上述程式碼授權內。

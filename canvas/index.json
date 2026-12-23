@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "mainDocumentId": "river",
+  "boards": [{"id":"riverfront","name":"川中演武"}],
+  "documents": [
+    {"id":"river","title":"中路交戰與攻城"},
+    {"id":"lab","title":"試玩流程與驗收"},
+    {"id":"art","title":"美術與聲音"}
+  ]
+}
