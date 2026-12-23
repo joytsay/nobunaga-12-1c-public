@@ -16,7 +16,7 @@ function parse(v){
     break
    case 'use':case 'learn':case 'cast':case 'buy':
     if(v.type==='cast'&&validIndex(v.i,4)&&Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:'cast',i:v.i,x:v.x,y:v.y}
-    if(validIndex(v.i,v.type==='use'?3:items.length))return {type:v.type,i:v.i}
+    if(validIndex(v.i,{use:3,learn:5}[v.type]??items.length))return {type:v.type,i:v.i}
     break
    case 'hold':return {type:'hold'}
   }
