@@ -9,6 +9,7 @@ import {newer,unpackRoom,acknowledge,rulesVersion} from '../lib/roomwire'
 import {roomTiming} from '../lib/movement'
 import {training} from '../lib/practice'
 import {gameVersion} from '../lib/version'
+import {changelog} from '../lib/changelog'
 import {prepareAudio,sound} from '../lib/sound'
 
 const samples=['風林火山','風之旅人','雲間鶴','真田丸','月下行者','雪國浪人','山嵐','甲斐之虎','曉之影','春日山','流星','霜夜']
@@ -50,16 +51,19 @@ function Dialog({title,close,children,large}){
  useEffect(()=>{let h=e=>{if(e.key==='Escape')close()};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[close])
  return <div className="veil" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><section className={'frame dialog '+(large?'large':'')} role="dialog" aria-label={title} aria-modal="true"><div className="head"><h2>{title}</h2><button className="clear" title="關閉" onClick={close}><X/></button></div>{children}</section></div>
 }
+// Release notes from lib/changelog.js: each version's commit message.
+function ChangeLog(){return <div className="changeLog">{changelog.map(({version,title,body})=><section key={version}>
+ <h3>v{version}{version===gameVersion&&<small>目前版本</small>}</h3><p className="logTitle">{title}</p><pre>{body}</pre></section>)}</div>}
 export function Guide(){return <div className="guide">
- <h3>目標</h3><p>跟著我方士兵推進，攻破敵方任一座塔以解除本陣護盾，再摧毀敵方本陣。</p>
+ <h3>目標</h3><p>跟著我方士兵推進，攻破敵方任一座塔以解除本陣護盾，再帶著士兵摧毀敵方本陣（沒有我方士兵在旁時，英雄對本陣傷害大減）。</p>
  <h3>操作</h3><ul>
   <li><b>滑鼠</b>左鍵選取，右鍵移動或攻擊目標；點小地圖派武將前往，拖曳小地圖移動視角。</li>
   <li><b>按鍵</b>W E R T 技能（需目標時再按左鍵，右鍵取消），A 攻擊，S/H 停止，O 技能書，B 商店，1 2 3 或數字鍵盤 7 8 4 用物品，方向鍵移動。</li>
-  <li><b>手機</b>左側搖桿移動，點敵人或「攻擊」追擊；長按範圍技能再點地面指定落點。</li>
+  <li><b>手機</b>左側搖桿移動，點敵人或「攻擊」追擊；攻擊鈕旁的技能圈點一下自動施放，拖曳瞄準、放開施放，拖回中央取消。可橫向遊玩。</li>
   <li><b>鏡頭</b>拖曳旋轉，滾輪或雙指縮放；C 切換視角，V 全圖，F 重設。綠線是技能範圍，紅線是敵塔射程。</li>
  </ul>
  <h3>成長</h3><ul>
-  <li><b>升級</b>擊倒或助攻得經驗；點紅十字學技能，技能滿級後點黃十字加屬性。</li>
+  <li><b>升級</b>擊倒或助攻得經驗；點紅十字學技能；已解鎖技能全滿後才能點黃十字加屬性。</li>
   <li><b>商店</b>起始 500 金，每秒 +6。按 B 購買；1、2、3 使用烤乳豬、雷之卷、清酒，裝備買入即生效。</li>
   <li><b>回復</b>靠近本陣加快回血，陣亡約 8 秒後重生。</li>
  </ul>
@@ -371,7 +375,7 @@ function OnlinePage({practice}){
  const bots=[0,1].map(t=>active&&!playing?g.units.filter(u=>u.kind==='hero'&&u.t===t&&!u.owner):[])
  return <main className={playing?'playing':me?'entered':'login'}>
  {!playing&&<><div className="wallpaper" role="img" aria-label="冰封高塔與左側的織田信長"/><Snow/></>}
- {!playing&&<span className="versionTag menuVersion">v{gameVersion}</span>}
+ {!playing&&<button type="button" className="versionTag menuVersion" title="查看更新紀錄" aria-label={'版本 v'+gameVersion+'，查看更新紀錄'} onClick={()=>show('log')}>v{gameVersion}<ScrollText aria-hidden="true"/></button>}
  {!playing&&me&&<Music/>}
  {!me?<><h1 className="brand" aria-label="《信長之野望》12.1c"><img src="/crest.webp" alt="《信長之野望》"/><span>12.1c</span></h1>
  <div className="ironmenu"><div className="suspension" aria-hidden="true"><i/><i/></div>
@@ -403,6 +407,7 @@ function OnlinePage({practice}){
  {me&&!playing&&overlay==='model'&&<div className="campBackdrop"><Gallery hero={hero} army={team} back={()=>show('camp')}/></div>}
  {overlay==='heroes'&&<Dialog title="英雄列表" close={()=>show('')}><HeroList/></Dialog>}
  {overlay==='guide'&&<Dialog title="遊戲指南" close={()=>show('')}><Guide/></Dialog>}
+ {overlay==='log'&&<Dialog title="更新紀錄" close={()=>show('')}><ChangeLog/></Dialog>}
  {(err||(!connected&&connected!==null&&me))&&<div className="toast">{err||'連線中斷，重新連線中…'}</div>}
  </main>
 }

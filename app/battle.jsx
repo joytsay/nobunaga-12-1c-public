@@ -1,7 +1,7 @@
 'use client'
 import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
-import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats} from '../lib/heroes'
+import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats,skillsOpen} from '../lib/heroes'
 import {lanes,shield} from '../lib/arena'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Footprints,ShoppingBag,Shield,Coins,BookOpen,X,Swords,Flame,Wind,Zap,Sun,Moon,Users,Flag,Plus,Pause,Play,RotateCcw,ChevronsRight,Check} from 'lucide-react'
@@ -157,11 +157,21 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   if(target!=null){aimAt(x,y);return}
   send('move',{x,y,target:id?+id:null})
  }
+ // 傳說對決-style skill circles around the touch attack button: drag to aim, release to cast.
+ const wheel=touch&&you.hp>0?{
+  slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
+   const s=skillLevel(you,i),cd=Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
+   return {i,key,name:s.name,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
+    disabled:paused||locked||cd>0||you.mana<s.cost,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
+  }),
+  show:i=>aim(i),
+  cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});flash(i);sound('select',.5)}
+ }:null
  return <div className={'battle'+(touch&&!err?' mobilePlay':'')}>
  {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
- <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
+ <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
@@ -241,8 +251,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   const detail=s.tip
   return <button key={i} className="item" disabled={paused||!you.points||full||you.level<required} onClick={()=>{send('learn',{i});train(false)}}><i className="sigil" style={skillArt(s)}>{seal(s)}</i><span>{key}　{s.name}　等級 {lvl}<small>{detail}</small></span><b>{full?'已滿級':you.level<required?'需 '+required+' 級':s.passive?'被動':s.cost+' 法力'}</b><Plus/></button>
  })}
- {(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max
-  return <button className="item" disabled={paused||!you.points||full} onClick={()=>{send('learn',{i:4});train(false)}}><i className="sigil attrCross" aria-hidden="true"/><span>屬性加成　等級 {lvl}<small>每級生命 +{bonusStats.hp}、法力 +{bonusStats.mp}、攻擊 +{bonusStats.atk}，最多 {bonusStats.max} 級。技能點滿後可用剩餘點數學習。</small></span><b>{full?'已滿級':lvl+'/'+bonusStats.max}</b><Plus/></button>})()}
+ {(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max,locked=skillsOpen(you)
+  return <button className="item" disabled={paused||!you.points||full||locked} onClick={()=>{send('learn',{i:4});train(false)}}><i className="sigil attrCross" aria-hidden="true"/><span>屬性加成　等級 {lvl}<small>每級生命 +{bonusStats.hp}、法力 +{bonusStats.mp}、攻擊 +{bonusStats.atk}，最多 {bonusStats.max} 級。已解鎖技能全部滿級後才能學習。</small></span><b>{full?'已滿級':locked?'先學技能':lvl+'/'+bonusStats.max}</b><Plus/></button>})()}
  </aside>}
  {shop&&!g.winSide&&<aside className="frame store"><div className="head"><h3>軍備商店</h3><button aria-label="關閉商店" onClick={()=>set(false)}><X/></button></div>
  {items.flatMap(([name,cost,desc],i)=>[i===0&&<h4 key="g0" className="storeGroup">消耗品</h4>,i===3&&<h4 key="g3" className="storeGroup">常駐裝備</h4>,<button key={i} className="item" disabled={paused||you.coins<cost||(you.bag[i]||0)>=stackLimit(i)} onClick={()=>send('buy',{i})}><i {...itemIcon(i)}/><span>{name} · {you.bag[i]||0}/{stackLimit(i)}<small>{desc}</small></span><b>{(you.bag[i]||0)>=stackLimit(i)&&i>2?'已裝備':cost+' 金'}</b><Plus/></button>])}</aside>}

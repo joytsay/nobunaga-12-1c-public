@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {Scene,Vector3} from 'three'
 import {action,advance} from '../lib/arena.js'
+import {heroes} from '../lib/heroes.js'
 import {dusk} from '../lib/daylight.js'
 import {exchanges} from '../lib/exchange.js'
 import {sample,windLayer} from '../lib/sound.js'
@@ -88,10 +89,13 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  assert.equal(action(s,'A',{type:'learn',i:1},100),undefined)
  assert.equal(u.points,0)
  assert.equal(u.ranks[1],2)
- // Yellow cross: leftover points become flat stats.
- u.points=1;const hp=u.max,atk=u.atk
+ // Yellow cross: locked while an unlocked skill can still be learned, then flat stats.
+ u.points=1
+ assert.equal(action(s,'A',{type:'learn',i:4},100),'請先學滿已解鎖的技能')
+ heroes[u.hero].skills.forEach((k,i)=>{if(u.level>=k.level)u.ranks[i]=k.cost.length})
+ const hp=u.max,atk=u.atk
  assert.equal(action(s,'A',{type:'learn',i:4},100),undefined)
- assert.equal(u.attr,1);assert.equal(u.max,hp+120);assert.equal(u.atk,atk+5);assert.equal(u.points,0)
+ assert.equal(u.attr,1);assert.equal(u.max,hp+70);assert.equal(u.atk,atk+3);assert.equal(u.points,0)
  // Gear stacks once and adds its stats.
  u.coins=5000;const cap=u.capacity
  assert.equal(action(s,'A',{type:'buy',i:5},100),undefined)
@@ -106,14 +110,14 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  assert.equal(u.mana,96)
  assert.equal(v.hp,v.max-150)
  assert.equal(v.stun,13)
- assert.equal(u.cd[1],251)
+ assert.equal(u.cd[1],226) // rank 2: 10% shorter cooldown
  advance(s,900)
  assert.equal(v.hp,v.max-297)
  assert.equal(v.stun,21)
  assert.equal(action(s,'A',{type:'buy',i:0},900),undefined)
  u.hp-=300;u.mana=0
  assert.equal(action(s,'A',{type:'use',i:0},900),undefined)
- assert.equal(u.hp,u.max);assert.equal(u.mana,100+Math.round(u.capacity*.15))
+ assert.equal(u.hp,u.max);assert.equal(u.mana,80+Math.round(u.capacity*.1))
  assert.equal(u.itemReady[0],409);assert.equal(u.bag[0],0)
  action(s,'A',{type:'buy',i:0},900)
  assert.equal(action(s,'A',{type:'use',i:0},900),'物品冷卻中')
