@@ -5,7 +5,7 @@ import {stickVector} from '../lib/device'
 
 // One skill circle: tap casts at the automatic target; drag aims, the ring
 // distance sets the reach, and dragging back into the centre cancels.
-function WheelSkill({slot,engine,wheel,blocked,angle}){
+function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
  const start=useRef(null),[drag,setDrag]=useState(null)
  const max=64
  function move(e){
@@ -25,7 +25,7 @@ function WheelSkill({slot,engine,wheel,blocked,angle}){
   else wheel.cast(slot.i,s.moved?s.point:null)
  }
  return <button type="button" className={'wheelSkill'+(drag?' aiming':'')+(drag?.cancel?' cancel':'')} disabled={blocked||slot.disabled}
-  style={{...slot.art,'--a':angle+'deg'}} aria-label={slot.key+' '+slot.name}
+  style={{...slot.art,'--a':angle+'deg'}} data-ring={outer?'outer':'inner'} aria-label={slot.key+' '+slot.name}
   onPointerDown={e=>{
    if(e.button!==0)return
    e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
@@ -38,16 +38,25 @@ function WheelSkill({slot,engine,wheel,blocked,angle}){
 }
 export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=null}){
  const stickPointer=useRef(null),knob=useRef(),ring=useRef()
+ // A lifting finger often reports one last sideways jump. Sharp turns wait 70 ms
+ // and are dropped if the finger lifts first, so the hero does not side-step or turn.
+ const applied=useRef(null),pending=useRef(null)
+ function apply(x,y){applied.current=[x,y];engine.steer(x,-y)}
  function drag(e){
   if(blocked||stickPointer.current!==e.pointerId)return
   const rect=ring.current.getBoundingClientRect(),r=rect.width/2
   const [x,y]=stickVector(e.clientX-rect.left-r,e.clientY-rect.top-r,r*.68)
   knob.current.style.transform='translate('+x*r*.68+'px,'+y*r*.68+'px)'
-  engine.steer(x,-y)
+  const last=applied.current
+  clearTimeout(pending.current);pending.current=null
+  if(last&&(last[0]||last[1])&&(x||y)&&(x*last[0]+y*last[1])/(Math.hypot(x,y)*Math.hypot(...last))<.82){
+   pending.current=setTimeout(()=>{pending.current=null;if(stickPointer.current!==null)apply(x,y)},70)
+  }else apply(x,y)
  }
  function release(e){
   if(stickPointer.current===null||e?.pointerId!=null&&e.pointerId!==stickPointer.current)return
   stickPointer.current=null
+  clearTimeout(pending.current);pending.current=null;applied.current=null
   if(knob.current)knob.current.style.transform=''
   engine.steer(0,0)
  }
@@ -78,7 +87,7 @@ export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=nu
    }} onClick={e=>{if(e.detail===0)strike()}}>
    <Swords aria-hidden="true"/><span>攻擊</span>
   </button>
-  {touch&&wheel&&<div className="skillWheel">{wheel.slots.slice(0,4).map((slot,n,all)=><WheelSkill key={slot.i} slot={slot} engine={engine} wheel={wheel} blocked={blocked} angle={all.length>3?[180,210,240,270][n]:[180,225,270][n]}/>)}</div>}
+  {touch&&wheel&&<div className="skillWheel">{wheel.slots.slice(0,4).map((slot,n,all)=><WheelSkill key={slot.i} slot={slot} engine={engine} wheel={wheel} blocked={blocked} angle={[180,225,270,225][n]} outer={n>2}/>)}</div>}
  </div>
 }
 export default function Field({wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
