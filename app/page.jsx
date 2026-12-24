@@ -54,6 +54,18 @@ function Dialog({title,close,children,large}){
 // Release notes from lib/changelog.js: each version's commit message.
 function ChangeLog(){return <div className="changeLog">{changelog.map(({version,title,body})=><section key={version}>
  <h3>v{version}{version===gameVersion&&<small>目前版本</small>}</h3><p className="logTitle">{title}</p><pre>{body}</pre></section>)}</div>}
+// Recent online matches, newest first: start time, player, minutes played, hero and K/D/A.
+function History({load}){
+ const [rows,setRows]=useState(null),[failed,fail]=useState(false)
+ useEffect(()=>{load().then(setRows,()=>fail(true))},[load])
+ const when=ms=>new Date(ms).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})
+ const mins=ms=>ms<60000?Math.max(1,Math.round(ms/1000))+' 秒':Math.round(ms/60000)+' 分'
+ if(failed)return <div className="history"><p>暫時無法取得紀錄，請稍後再試。</p></div>
+ if(!rows)return <div className="history"><p>讀取中…</p></div>
+ if(!rows.length)return <div className="history"><p>還沒有對戰紀錄。</p></div>
+ return <div className="history"><table><thead><tr><th>時間</th><th>玩家</th><th>時長</th><th>武將</th><th>K / D / A</th><th>結果</th></tr></thead>
+  <tbody>{rows.map((r,i)=><tr key={i}><td>{when(r.at)}</td><td>{r.name}</td><td>{mins(r.dur)}</td><td>{heroes[r.hero]?.name||'—'}</td><td>{r.k} / {r.d} / {r.a}</td><td className={r.won==null?'':r.won?'win':'lose'}>{r.won==null?'中離':r.won?'勝':'敗'}</td></tr>)}</tbody></table></div>
+}
 export function Guide(){return <div className="guide">
  <h3>目標</h3><p>跟著我方士兵推進，攻破敵方任一座塔以解除本陣護盾，再帶著士兵摧毀敵方本陣（沒有我方士兵在旁時，英雄對本陣傷害大減）。</p>
  <h3>操作</h3><ul>
@@ -63,7 +75,9 @@ export function Guide(){return <div className="guide">
   <li><b>鏡頭</b>拖曳旋轉，滾輪或雙指縮放；C 切換視角，V 全圖，F 重設。綠線是技能範圍，紅線是敵塔射程。</li>
  </ul>
  <h3>成長</h3><ul>
-  <li><b>升級</b>擊倒或助攻得經驗；點紅十字學技能；已解鎖技能全滿後才能點黃十字加屬性。</li>
+  <li><b>升級</b>擊倒或助攻得經驗；點「＋」進入學習畫面選技能（O 後按 W E R T）；已解鎖技能全滿後才能點黃十字加屬性。</li>
+  <li><b>召喚</b>雜賀眾等召喚部隊預設跟著武將；左鍵拖曳（手機長按後拖曳）框選或點「指揮部隊」，再點地面或敵軍下令。</li>
+  <li><b>說明</b>長按任何按鈕（不拖曳）可看說明。</li>
   <li><b>商店</b>起始 500 金，每秒 +6。按 B 購買；1、2、3 使用烤乳豬、雷之卷、清酒，裝備買入即生效。</li>
   <li><b>回復</b>靠近本陣加快回血，陣亡約 8 秒後重生。</li>
  </ul>
@@ -294,6 +308,11 @@ function OnlinePage({practice}){
  const observe=useObserver({scene:playing?'online':me?'lobby':'login',info,overlay,hero})
  const count=info.players?.length??info.count??0
  function toast(t){msg(t);clearTimeout(timer.current);timer.current=setTimeout(()=>msg(''),2700)}
+ const loadHistory=useRef(async()=>{
+  const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'history',key:key.current}),signal:AbortSignal.timeout(8000)})
+  if(!res.ok)throw Error()
+  return (await res.json()).history||[]
+ }).current
  async function send(type,extra={}){
   let locked=['login','join','logout'].includes(type)
   if(locked)wait(true)
@@ -389,7 +408,7 @@ function OnlinePage({practice}){
  <button className="cobalt" type="button" onClick={()=>show('heroes')}>英雄列表</button></div>
  <button className="cobalt" type="button" onClick={()=>show('guide')}><ScrollText/>遊戲指南</button>
  </form><div className="subplate"><Music panel/></div></div>
- <div className="status"><Signal size={19} color={connected?'#7de0a8':'#e6c584'}/>{connected===null?'連線中':connected?'伺服器正常':'重新連線中'}<i/><Users size={17}/>{count} / 10 人在線</div>
+ <button type="button" className="status" title="查看最近對戰紀錄" onClick={()=>show('history')}><Signal size={19} color={connected?'#7de0a8':'#e6c584'}/>{connected===null?'連線中':connected?'伺服器正常':'重新連線中'}<i/><Users size={17}/>{count} / 10 人在線<ScrollText size={14}/></button>
  <div className="version">非官方同人創作</div></>:playing?<Battle observe={observe} info={info} send={send} back={()=>back(true)} guide={()=>show('guide')} overlay={overlay}/>:<div className="hall">
  <div className="halltop"><Title/><h2>對戰大廳</h2><div className="spacer"/><span>{me.name}</span><button onClick={()=>send('logout')}><LogOut/>登出</button></div>
  <div className="hallbody"><section className="frame armies"><div className="head"><h3><Users/>在線玩家　{count} / 10</h3><button onClick={()=>show("guide")}><BookOpen/>指南</button></div>
@@ -409,6 +428,7 @@ function OnlinePage({practice}){
  {overlay==='heroes'&&<Dialog title="英雄列表" close={()=>show('')}><HeroList/></Dialog>}
  {overlay==='guide'&&<Dialog title="遊戲指南" close={()=>show('')}><Guide/></Dialog>}
  {overlay==='log'&&<Dialog title="更新紀錄" close={()=>show('')}><ChangeLog/></Dialog>}
+ {overlay==='history'&&<Dialog title="最近對戰" close={()=>show('')}><History load={loadHistory}/></Dialog>}
  {(err||(!connected&&connected!==null&&me))&&<div className="toast">{err||'連線中斷，重新連線中…'}</div>}
  </main>
 }

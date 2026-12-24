@@ -1,5 +1,5 @@
 import {env} from 'cloudflare:workers'
-import {advance,action,view,migrateRoom} from '../../../lib/arena.js'
+import {advance,action,view,migrateRoom,settle} from '../../../lib/arena.js'
 import {applyMoves,command,driveTicks,movement,roomReply,rulesVersion} from '../../../lib/roomwire.js'
 const send=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
 // One atomic operation per movement or hero order, even when all ten players act at once.
@@ -67,6 +67,11 @@ export async function POST(req){
   const checkpoint=s.game?.last
   const events=s.moves||[]
   if(events.length)replay(s,events,events.at(-1).at)
+  // Recent matches for the lobby list. Write a finished match first so it shows up right away.
+  if(c.type==='history'){
+   if(settle(s,now)&&!await save(db,row,s,(row?.rev||0)+1))continue
+   return send({history:(s.history||[]).slice(-20).reverse(),now})
+  }
   const expired=s.players.some(p=>now-p.seen>45000)
   const idle=!s.game||s.game.winSide
   if(c.type==='sync'&&!upgrading&&!expired&&now-user.seen<4000){

@@ -4,10 +4,10 @@ import {techniques} from '../lib/techniques'
 import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats,skillsOpen} from '../lib/heroes'
 import {lanes,shield} from '../lib/arena'
 import {gameVersion} from '../lib/version'
-import {Volume2,VolumeX,Footprints,ShoppingBag,Shield,Coins,BookOpen,X,Swords,Flame,Wind,Zap,Sun,Moon,Users,Flag,Plus,Pause,Play,RotateCcw,ChevronsRight,Check} from 'lucide-react'
+import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio} from '../lib/sound'
 import {dusk} from '../lib/daylight'
-import Field,{BattleControls} from './field'
+import Field,{BattleControls,press} from './field'
 import {mobileBrowser} from '../lib/device'
 
 function point(u){return {left:u.x/16+'%',top:u.y/10+'%'}}
@@ -30,6 +30,18 @@ function KillFeed({g,info}){
   </p>})}</div>
 }
 
+const playerName=(info,u)=>info.players.find(p=>p.id===u.owner)?.name||'電腦 '+(u.id%5+1)
+// 戰況總覽 detail for one hero: whom they killed, who killed them, and assists.
+function Ledger({g,info,u}){
+ const label=k=>{const a=g.units.find(x=>x.id===+k);return a?.kind==='hero'?playerName(info,a)+'（'+heroes[a.hero].name+'）':teams[1-u.t]+(unitNames[k]||'')}
+ const slain=g.units.filter(v=>v.kind==='hero'&&v.by?.[u.id]).map(v=>[v.id,label(v.id),v.by[u.id]])
+ const fell=Object.entries(u.by||{}).map(([k,n])=>[k,label(k),n])
+ return <div className="ledger">
+  <h4 style={{color:colors[u.id]}}>{playerName(info,u)}　{heroes[u.hero].name}　<b>{u.kills} / {u.deaths} / {u.assists||0}</b><small>擊殺 / 陣亡 / 助攻</small></h4>
+  <div><h5>擊殺</h5>{slain.length?slain.map(([k,n,c])=><p key={k}>{n}<b>× {c}</b></p>):<p className="none">尚無</p>}</div>
+  <div><h5>被誰擊殺</h5>{fell.length?fell.map(([k,n,c])=><p key={k}>{n}<b>× {c}</b></p>):<p className="none">尚無</p>}</div>
+ </div>
+}
 function Muster({info,loaded}){
  return <section className="muster" role="status">
   <span className="versionTag musterVersion">v{gameVersion}</span>
@@ -60,6 +72,8 @@ function seal(s){
 }
 export default function Battle({info,send,back,guide,overlay,drill,observe}){
  const [loaded,load]=useState(0),[intro,introduce]=useState(true),[upgrading,train]=useState(false)
+ const [squad,selectSquad]=useState(null),[ledger,openLedger]=useState(null),[ranked,showRanks]=useState(false),[tip,setTip]=useState(null)
+ const root=useRef()
  const [audible,listen]=useState(true)
  function audioToggle(){
   const on=!audible
@@ -89,11 +103,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  useEffect(()=>()=>clearTimeout(echoTimer.current),[])
  const clearHold=()=>clearTimeout(delay.current)
  useEffect(()=>clearHold,[])
- function holdSkill(i){
-  held.current=false;clearHold();aim(i)
-  if(['AUcs','AOsh','AHbz','AEbl','AUin','ANrf','ANrc','ANsy','ANsi'].includes(h.skills[i].base))
-   delay.current=setTimeout(()=>{held.current=true;targetSkill(i);sound('select',.55)},320)
- }
+ // Holding a skill button now shows its explanation; touch aiming uses the skill wheel.
+ function holdSkill(i){held.current=false;clearHold();aim(i)}
  // target -1 is the Warcraft III attack command (A, then left click).
  function aimAt(x,y,id){
   if(target==null)return
@@ -111,6 +122,33 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  if(err)observe.current.camera='flat'
  useEffect(()=>{const timer=setTimeout(()=>introduce(false),2900);return()=>clearTimeout(timer)},[])
  useEffect(()=>{if(!waiting){drill?.ready(true);sound('muster',.84)}},[waiting])
+ // W E R T labels show for a few seconds, then fade into each skill's current level.
+ useEffect(()=>{if(waiting)return;const t=setTimeout(()=>showRanks(true),4500);return()=>clearTimeout(t)},[waiting])
+ // Press and hold any button (without dragging) to read what it does.
+ useEffect(()=>{
+  const el=root.current
+  let timer,hide,start=null
+  const down=e=>{
+   clearTimeout(timer);press.fired=false;start=null;setTip(null)
+   const b=e.target.closest?.('button')
+   if(!b||!el.contains(b))return
+   start=[e.clientX,e.clientY]
+   timer=setTimeout(()=>{
+    const text=b.dataset.tip||b.title||b.getAttribute('aria-label')
+    if(!text)return
+    press.fired=true
+    const r=b.getBoundingClientRect()
+    setTip({text,x:Math.min(innerWidth-110,Math.max(110,r.left+r.width/2)),y:r.top-6})
+    clearTimeout(hide);hide=setTimeout(()=>setTip(null),3200)
+   },550)
+  }
+  const move=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10){clearTimeout(timer);start=null}}
+  const up=()=>{clearTimeout(timer);start=null}
+  const click=e=>{if(press.fired){press.fired=false;e.preventDefault();e.stopPropagation()}}
+  el.addEventListener('pointerdown',down,true);addEventListener('pointermove',move,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
+  el.addEventListener('click',click,true)
+  return()=>{clearTimeout(timer);clearTimeout(hide);el.removeEventListener('pointerdown',down,true);removeEventListener('pointermove',move,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);el.removeEventListener('click',click,true)}
+ },[])
  const lastKill=g.feed?.at(-1),heard=useRef(lastKill?.at)
  useEffect(()=>{if(lastKill&&lastKill.at!==heard.current){heard.current=lastKill.at;if(g.tick-lastKill.at<20){const u=g.units.find(a=>a.id===lastKill.v);sound('slain',u&&u.t===you.t?.62:.8)}}},[lastKill?.at])
  function attack(){
@@ -128,10 +166,15 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
    const k=e.key.toLowerCase()
    if(k==='p'&&drill){drill.pause();return}
    if(paused)return
-   if(k==='escape'){targetSkill(null);set(false);stats(false);train(false)}
+   if(k==='escape'){targetSkill(null);set(false);stats(false);train(false);selectSquad(null)}
    if(k==='b'){train(false);set(v=>!v)}
    if(k==='o'){set(false);train(v=>!v)}
-   if(shop||score||upgrading)return
+   if(upgrading){
+    const slot=h.slots.find(({key})=>e.code==='Key'+key||(!e.code&&k===key.toLowerCase()))
+    if(slot){e.preventDefault();commands.current('learn',{i:slot.i});if(self.current.points<=1)train(false)}
+    return
+   }
+   if(shop||score)return
    if(k==='s'&&err)commands.current('hold')
    const item={Digit1:0,Digit2:1,Digit3:2,Numpad7:0,Numpad8:1,Numpad4:2}[e.code]??('123'.includes(k)&&!e.code?Number(k)-1:null)
    if(item!=null)commands.current('use',{i:item})
@@ -161,17 +204,26 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  const wheel=touch&&you.hp>0?{
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
    const s=skillLevel(you,i),cd=Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
-   return {i,key,name:s.name,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
+   return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
     disabled:paused||locked||cd>0||you.mana<s.cost,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});flash(i);sound('select',.5)}
  }:null
- return <div className={'battle'+(touch&&!err?' mobilePlay':'')}>
+ const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
+ const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
+ const gear=items.map((_,i)=>i).filter(i=>i>2&&you.bag[i])
+ return <div ref={root} className={'battle'+(touch&&!err?' mobilePlay':'')}>
+ {tip&&<div className="pressTip" role="tooltip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>}
+ {crew.length>0&&target==null&&!g.winSide&&<div className={'squadBar'+(squad?' active':'')}>
+  <button onClick={()=>{selectSquad(squad?null:crew.map(a=>a.id));sound('select',.7)}} title={squad?'改回操控武將':'選取召喚部隊，之後點地面或敵軍下令'}>{squad?'指揮中':'指揮'} 部隊 ×{squad?squad.length:crew.length}</button>
+  {squad&&<><button onClick={()=>{send('squad',{ids:squad,follow:true});selectSquad(null);sound('order',.8)}} title="部隊回到武將身邊跟隨"><Footprints/>跟隨</button><button aria-label="取消指揮" title="取消指揮" onClick={()=>selectSquad(null)}><X/></button></>}
+  {squad&&<small>{touch?'點地面移動、點敵軍攻擊':'右鍵下令 · 左鍵拖曳框選'}</small>}
+ </div>}
  {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
- <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
+ <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
@@ -209,27 +261,45 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   <div className="rank"><i style={{width:100*you.xp/you.need+'%'}}/>等級 {you.level}</div>
   <span className="ability"><img src="/power.webp" alt="攻擊"/>{you.atk-9+(you.boost>g.tick?you.bonus||0:0)} - {you.atk+9+(you.boost>g.tick?you.bonus||0:0)}</span>
  </div>
- <span className="bagLabel" aria-hidden="true">物品</span>
- <div className="orderGrid">
-  <button className="sigil" aria-label="返回主城" title="返回主城" style={art(0,0)} disabled={paused} onClick={()=>{send('move',lanes[1][you.t*4]);sound('order',.8)}}/>
-  <button className="sigil" aria-label="停止移動" title="停止移動" style={art(1,0)} disabled={paused} onClick={()=>send('hold')}/>
-  <button className="sigil" aria-label="追擊敵軍" title="追擊最近的敵軍" style={art(2,0)} disabled={paused} onClick={attack}/>
-  <button className={you.bag[3]?'pocket hasItem':'sigil'} aria-label={you.bag[3]?'巨斧已裝備，開啟軍備商店':'購買裝備'} title={you.bag[3]?'巨斧已裝備 · 軍備商店':'軍備商店'} style={art(3,0)} disabled={paused} onClick={()=>{train(false);set(!shop)}}/>
-  {items.slice(0,3).map(([name,,desc],i)=>{
-   const qty=you.bag[i],cd=you.itemReady[i]-g.tick
+ {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
+     Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}
+ <div className={'orderGrid'+(ranked?' ranked':'')+(upgrading?' learning':'')}>
+  {[0,1,2].map(i=>{
+   const [name,,desc]=items[i],qty=you.bag[i],cd=you.itemReady[i]-g.tick
    return <button key={i} title={name+'　'+desc} aria-label={qty?name+' × '+qty:'購買'+name}
-    className={'pocket'+(qty?' hasItem':'')} style={qty?art(i,0):undefined} disabled={paused||(qty>0&&cd>0)}
+    className={'pocket bag'+i+(qty?' hasItem':'')} style={qty?art(i,0):undefined} disabled={paused||(qty>0&&cd>0)}
     onClick={()=>{train(false);if(qty){set(false);send('use',{i})}else set(true)}}>
     {qty>0&&<b>{qty}</b>}
     {qty>0&&cd>0&&<b className="cooldown" style={{'--remain':cd/itemCD[i]*360+'deg'}}>{Math.ceil(cd/10)}</b>}
    </button>
   })}
-  <button className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="技能升級" title="技能升級" disabled={paused} style={art(3,1)} onClick={()=>{set(false);train(!upgrading)}}>{you.points>0&&<b>{you.points}</b>}</button>
-  {h.slots.map(({key,i})=>{
+  {[0,1,2].map(j=>{
+   const i=gear[j],more=j===2&&gear.length>3?gear.length-2:0
+   if(i==null)return <button key={'g'+j} className={'pocket bag'+(3+j)} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
+   const icon=itemIcon(i)
+   return <button key={'g'+j} {...icon} className={icon.className+' bag'+(3+j)} title={items[i][0]+'　'+items[i][2]+(more?'　（另有 '+(more-1)+' 件）':'')} aria-label={items[i][0]+'，已裝備'} disabled={paused} onClick={()=>{train(false);set(true)}}>{icon.children}{more>0&&<b>+{more-1}</b>}</button>
+  })}
+  {upgrading?(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max,locked=skillsOpen(you)
+   return <button className="sigil attrCross cell4" disabled={paused||!you.points||full||locked}
+    title={'屬性加成　等級 '+lvl+'/'+bonusStats.max+'　每級生命 +'+bonusStats.hp+'、法力 +'+bonusStats.mp+'、攻擊 +'+bonusStats.atk+(locked?'　已解鎖技能全部滿級後才能學習':'')}
+    aria-label="學習屬性加成" onClick={()=>{send('learn',{i:4});if(you.points<=1)train(false)}}><b>{full?'滿':locked?'鎖':lvl}</b></button>})()
+   :<i className="slotBlank cell4" aria-hidden="true"/>}
+  {upgrading?<button className="sigil trainSkill cancelLearn" aria-label="取消學習" title="取消學習（Esc）" onClick={()=>train(false)}><X/></button>
+   :<button className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="學習技能" title={'學習技能（O）'+(you.points?'　可用點數 '+you.points:'　升級後獲得點數')} disabled={paused} style={art(3,1)} onClick={()=>{set(false);train(true)}}>{you.points>0&&<b>{you.points}</b>}</button>}
+  {h.slots.map(({key,i},n)=>{
    const s=skillLevel(you,i),cd=Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level
+   if(upgrading){
+    const lvl=you.ranks[i],max=h.skills[i].cost.length,full=lvl>=max,next=h.skills[i].tips[lvl]||s.tip
+    return <button key={s.id} className={'sigil glyph learnGlyph k'+n+(learnable(i)?' canTrain':'')} style={skillArt(s)}
+     aria-label={'學習 '+key+' '+s.name} aria-keyshortcuts={key} disabled={paused||!learnable(i)}
+     title={key+' '+s.name+'　等級 '+lvl+'/'+max+(full?'　已滿級':locked?'　需 '+s.level+' 級':'　下一級：'+next)}
+     onClick={()=>{send('learn',{i});if(you.points<=1)train(false)}}>
+     {seal(s)}<span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':locked?'Lv'+s.level:lvl+'/'+max}</span>
+    </button>
+   }
    const status=locked?'Lv'+s.level:s.passive?'被動':''
    const label=key+' '+s.name+(s.passive?'（被動）':'')+(locked?'，等級 '+s.level+' 解鎖':'')
-   return <button className={'sigil glyph'+(s.passive?' passive':'')+(locked?' locked':'')}
+   return <button className={'sigil glyph k'+n+(s.passive?' passive':'')+(locked?' locked':'')}
     key={s.id} style={skillArt(s)} aria-label={label} aria-keyshortcuts={s.passive?undefined:key}
     title={label+'　'+you.ranks[i]+' 級　'+s.tip+(s.passive?'':'　法力 '+s.cost)}
     disabled={s.passive||paused||locked||cd>0||!you.hp||you.mana<s.cost}
@@ -240,26 +310,18 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     {seal(s)}
     {cd>0&&<b className="cooldown" style={{'--remain':(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360+'deg'}}>{cd}</b>}
     <span className="skillKey">{key}</span>
+    {!locked&&<span className="skillRank" aria-hidden="true">{you.ranks[i]}</span>}
     {status&&<span className="skillState">{status}</span>}
    </button>
   })}
+  {[1,2,3,5,6,7].map(n=><i key={'b'+n} className={'slotBlank cardBlank c'+n} aria-hidden="true"/>)}
  </div>
  </footer>
- {upgrading&&!g.winSide&&<aside className="frame store skillsBook">
- <div className="head"><h3>{h.name}　等級 {you.level}</h3><button aria-label="關閉技能" onClick={()=>train(false)}><X/></button></div>
- <p>經驗 {you.xp} / {you.need}　可用點數 {you.points}</p>
- {h.slots.map(({key,i})=>{
-  const s=skillLevel(you,i),lvl=you.ranks[i],required=s.level,full=lvl>=h.skills[i].cost.length
-  const detail=s.tip
-  return <button key={i} className="item" disabled={paused||!you.points||full||you.level<required} onClick={()=>{send('learn',{i});train(false)}}><i className="sigil" style={skillArt(s)}>{seal(s)}</i><span>{key}　{s.name}　等級 {lvl}<small>{detail}</small></span><b>{full?'已滿級':you.level<required?'需 '+required+' 級':s.passive?'被動':s.cost+' 法力'}</b><Plus/></button>
- })}
- {(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max,locked=skillsOpen(you)
-  return <button className="item" disabled={paused||!you.points||full||locked} onClick={()=>{send('learn',{i:4});train(false)}}><i className="sigil attrCross" aria-hidden="true"/><span>屬性加成　等級 {lvl}<small>每級生命 +{bonusStats.hp}、法力 +{bonusStats.mp}、攻擊 +{bonusStats.atk}，最多 {bonusStats.max} 級。已解鎖技能全部滿級後才能學習。</small></span><b>{full?'已滿級':locked?'先學技能':lvl+'/'+bonusStats.max}</b><Plus/></button>})()}
- </aside>}
  {shop&&!g.winSide&&<aside className="frame store"><div className="head"><h3>軍備商店</h3><button aria-label="關閉商店" onClick={()=>set(false)}><X/></button></div>
  {items.flatMap(([name,cost,desc],i)=>[i===0&&<h4 key="g0" className="storeGroup">消耗品</h4>,i===3&&<h4 key="g3" className="storeGroup">常駐裝備</h4>,<button key={i} className="item" disabled={paused||you.coins<cost||(you.bag[i]||0)>=stackLimit(i)} onClick={()=>send('buy',{i})}><i {...itemIcon(i)}/><span>{name} · {you.bag[i]||0}/{stackLimit(i)}<small>{desc}</small></span><b>{(you.bag[i]||0)>=stackLimit(i)&&i>2?'已裝備':cost+' 金'}</b><Plus/></button>])}</aside>}
  {(score||!!g.winSide)&&<section className="veil"><div className="frame results"><div className="head"><h2>{!g.winSide?'戰況總覽':g.winSide===you.t+1?'我軍勝利':'我軍戰敗'}</h2>{!g.winSide&&<button onClick={()=>stats(false)}><X/></button>}</div>
- <div className="teams">{teams.map((n,t)=><div key={n}><h3 className={t?'blue':'red'}><img className="emblem" src={emblem(t)} alt=""/>{n}　{g.score[t]}</h3><small>玩家　　擊殺 / 陣亡</small>{g.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=><div key={u.id} className="result"><div>{info.players.find(p=>p.id===u.owner)?.name||'電腦 '+(u.id%5+1)}</div><b>{u.kills} / {u.deaths}</b></div>)}</div>)}</div>
+ <div className="teams">{teams.map((n,t)=><div key={n}><h3 className={t?'blue':'red'}><img className="emblem" src={emblem(t)} alt=""/>{n}　{g.score[t]}</h3><small>玩家　　擊殺 / 陣亡 / 助攻</small>{g.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=><button type="button" key={u.id} className={'result'+(ledger===u.id?' open':'')} title="查看擊殺明細" onClick={()=>openLedger(ledger===u.id?null:u.id)}><div>{playerName(info,u)}</div><b>{u.kills} / {u.deaths} / {u.assists||0}</b></button>)}</div>)}</div>
+ {(()=>{const u=g.units.find(a=>a.id===ledger&&a.kind==='hero');return u?<Ledger g={g} info={info} u={u}/>:<p className="ledgerHint">點選玩家查看誰殺了誰</p>})()}
  <button className="primary" onClick={back}>{drill?'返回單機試玩':'返回大廳'}</button>
  </div></section>}
  </div>

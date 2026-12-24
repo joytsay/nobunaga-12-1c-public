@@ -3,6 +3,9 @@ import {useEffect,useRef,useState} from 'react'
 import {Aperture,Map,Focus,Plus,Minus,PersonStanding,MountainSnow,Gamepad2,Keyboard,Swords} from 'lucide-react'
 import {stickVector} from '../lib/device'
 
+// Set while a press-and-hold tooltip is showing, so that release does not also act.
+export const press={fired:false}
+
 // One skill circle: tap casts at the automatic target; drag aims, the ring
 // distance sets the reach, and dragging back into the centre cancels.
 function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
@@ -20,12 +23,12 @@ function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
   const s=start.current
   if(!s||s.id!==e.pointerId)return
   start.current=null;setDrag(null);engine?.wheel(null)
-  if(cancelled){wheel.show(null);return}
+  if(cancelled||(press.fired&&!s.moved)){wheel.show(null);return}
   if(s.moved&&s.cancel)wheel.show(null)
   else wheel.cast(slot.i,s.moved?s.point:null)
  }
  return <button type="button" className={'wheelSkill'+(drag?' aiming':'')+(drag?.cancel?' cancel':'')} disabled={blocked||slot.disabled}
-  style={{...slot.art,'--a':angle+'deg'}} data-ring={outer?'outer':'inner'} aria-label={slot.key+' '+slot.name}
+  style={{...slot.art,'--a':angle+'deg'}} data-ring={outer?'outer':'inner'} aria-label={slot.key+' '+slot.name} data-tip={slot.tip}
   onPointerDown={e=>{
    if(e.button!==0)return
    e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
@@ -90,14 +93,14 @@ export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=nu
   {touch&&wheel&&<div className="skillWheel">{wheel.slots.slice(0,4).map((slot,n,all)=><WheelSkill key={slot.i} slot={slot} engine={engine} wheel={wheel} blocked={blocked} angle={[180,225,270,225][n]} outer={n>2}/>)}</div>}
  </div>
 }
-export default function Field({wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
+export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
  const canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
- const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(true)
+ const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(false)
  const [perf,measure]=useState(null),[details,inspect]=useState(false)
  const [tools,showTools]=useState(false),[loaded,progress]=useState(0)
  useEffect(()=>{onLoad(engine?9:loaded)},[engine,loaded,onLoad])
  const tactical=view===2
- state.current={waiting,paused,measure,progress,training,info,send,blocked,dismiss,failed,mode,touch,preview,target,aimAt,cancelTarget}
+ state.current={squad,selectSquad,waiting,paused,measure,progress,training,info,send,blocked,dismiss,failed,mode,touch,preview,target,aimAt,cancelTarget}
  useEffect(()=>{observe.current.camera=['follow','overhead','map'][view]},[view,observe])
  useEffect(()=>{
   const stop=new AbortController()
@@ -108,6 +111,9 @@ export default function Field({wheel,attack,alive,onLoad,waiting,paused,info,sen
  },[])
  useEffect(()=>{
   if(!engine)return
+  // The control hint appears once per browser, not every battle.
+  try{if(localStorage.getItem('moveHintSeen'))return;localStorage.setItem('moveHintSeen','1')}catch{}
+  show(true)
   const t=setTimeout(()=>show(false),9000)
   return()=>clearTimeout(t)
  },[engine])
