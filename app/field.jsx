@@ -3,7 +3,40 @@ import {useEffect,useRef,useState} from 'react'
 import {Aperture,Map,Focus,Plus,Minus,PersonStanding,MountainSnow,Gamepad2,Keyboard,Swords} from 'lucide-react'
 import {stickVector} from '../lib/device'
 
-export function BattleControls({engine,blocked,attack,alive,touch=false}){
+// One skill circle: tap casts at the automatic target; drag aims, the ring
+// distance sets the reach, and dragging back into the centre cancels.
+function WheelSkill({slot,engine,wheel,blocked,angle}){
+ const start=useRef(null),[drag,setDrag]=useState(null)
+ const max=64
+ function move(e){
+  if(!start.current||start.current.id!==e.pointerId)return
+  const dx=e.clientX-start.current.x,dy=e.clientY-start.current.y,len=Math.hypot(dx,dy)
+  const k=Math.min(1,len/max),cancel=len<14
+  setDrag({x:dx/(len||1)*k*max,y:dy/(len||1)*k*max,cancel})
+  start.current.point=!cancel&&slot.aimed?engine?.wheel(dx,dy,Math.max(.15,k),slot.range):null
+  start.current.moved=start.current.moved||len>14;start.current.cancel=cancel
+ }
+ function end(e,cancelled){
+  const s=start.current
+  if(!s||s.id!==e.pointerId)return
+  start.current=null;setDrag(null);engine?.wheel(null)
+  if(cancelled){wheel.show(null);return}
+  if(s.moved&&s.cancel)wheel.show(null)
+  else wheel.cast(slot.i,s.moved?s.point:null)
+ }
+ return <button type="button" className={'wheelSkill'+(drag?' aiming':'')+(drag?.cancel?' cancel':'')} disabled={blocked||slot.disabled}
+  style={{...slot.art,'--a':angle+'deg'}} aria-label={slot.key+' '+slot.name}
+  onPointerDown={e=>{
+   if(e.button!==0)return
+   e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
+   start.current={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,point:null};wheel.show(slot.i)
+  }} onPointerMove={move} onPointerUp={e=>end(e,false)} onPointerCancel={e=>end(e,true)} onContextMenu={e=>e.preventDefault()}>
+  {slot.seal}
+  {slot.cd>0&&<b className="cooldown" style={{'--remain':slot.sweep+'deg'}}>{slot.cd}</b>}
+  {drag&&<i className="wheelKnob" style={{transform:'translate('+drag.x+'px,'+drag.y+'px)'}}/>}
+ </button>
+}
+export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=null}){
  const stickPointer=useRef(null),knob=useRef(),ring=useRef()
  function drag(e){
   if(blocked||stickPointer.current!==e.pointerId)return
@@ -45,9 +78,10 @@ export function BattleControls({engine,blocked,attack,alive,touch=false}){
    }} onClick={e=>{if(e.detail===0)strike()}}>
    <Swords aria-hidden="true"/><span>攻擊</span>
   </button>
+  {touch&&wheel&&<div className="skillWheel">{wheel.slots.slice(0,4).map((slot,n,all)=><WheelSkill key={slot.i} slot={slot} engine={engine} wheel={wheel} blocked={blocked} angle={all.length>3?[180,210,240,270][n]:[180,225,270][n]}/>)}</div>}
  </div>
 }
-export default function Field({attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
+export default function Field({wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
  const canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
  const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(true)
  const [perf,measure]=useState(null),[details,inspect]=useState(false)
@@ -87,7 +121,7 @@ export default function Field({attack,alive,onLoad,waiting,paused,info,send,bloc
    <button onClick={toggleTouch} title={touch?'切換鍵鼠操作':'切換觸控操作'} aria-label={touch?'切換鍵鼠操作':'切換觸控操作'}>{touch?<Keyboard/>:<Gamepad2/>}</button>
   </div>
   <canvas ref={mini} className="minimap" width="336" height="210" title="點小地圖前往該處"/>
-  <BattleControls engine={engine} touch={touch} blocked={blocked} attack={attack} alive={alive}/>
+  <BattleControls engine={engine} touch={touch} blocked={blocked} attack={attack} alive={alive} wheel={wheel}/>
   {engine&&hint&&!training&&<button className="moveHint" onClick={()=>show(false)}>{touch?'左側移動　右側攻擊　上方滑動轉向':'方向鍵移動　·　W E R T 技能　·　拖曳轉向'}</button>}
  </div>
 }

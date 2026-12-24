@@ -1,8 +1,8 @@
 import {env} from 'cloudflare:workers'
 import {advance,action,view,migrateRoom} from '../../../lib/arena.js'
-import {applyMoves,driveTicks,movement,roomReply} from '../../../lib/roomwire.js'
+import {applyMoves,command,driveTicks,movement,roomReply,rulesVersion} from '../../../lib/roomwire.js'
 const send=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'no-store'}})
-// One atomic operation per movement, even when all ten players turn at once.
+// One atomic operation per movement or hero order, even when all ten players act at once.
 // SQLite supplies the seated player ID. The input only contains steering data.
 // An occasional checkpoint bounds journal size and handles expired users.
 const append=`UPDATE arena SET rev=rev+1,
@@ -17,12 +17,12 @@ const append=`UPDATE arena SET rev=rev+1,
  WHERE json_extract(value,'$.key')=? AND json_extract(value,'$.slot') IS NOT NULL)
  AND NOT EXISTS (SELECT 1 FROM json_each(data,'$.players') WHERE json_extract(value,'$.seen')<?)
  RETURNING rev,data`
-function replay(s,events,now){
+function replay(s,events,now,result){
  for(const e of events){
   const p=s.players.find(a=>a.id===e.id)
   if(p)p.seen=Math.max(p.seen,e.at)
  }
- applyMoves(s.game,events,now)
+ applyMoves(s.game,events,now,result)
  delete s.moves
 }
 async function save(db,row,s,rev){
@@ -38,23 +38,24 @@ export async function POST(req){
  let c
  try{c=JSON.parse(body)}catch{return send({},400)}
  if(!c||typeof c.key!=='string'||!/^[-0-9a-f]{36}$/.test(c.key))return send({},400)
- const db=env.DB,start=Date.now(),input=c.wire===2&&movement(c)
+ const db=env.DB,start=Date.now(),input=c.wire===2&&(movement(c)||(c.rules===rulesVersion&&command(c)))
  const reply=(s,rev,now,events,error)=>send({...roomReply(s,c,rev,now,events,error),...(c.wire===2?{work:Date.now()-start}:{})})
  for(let tries=0;tries<12;tries++){
   let row
   if(input){
-   const at=Date.now()
-   row=await db.prepare(append).bind(JSON.stringify({...input,at}),c.key,at-3800,c.key,at-45000).first()
+   const at=Date.now(),id=crypto.randomUUID()
+   row=await db.prepare(append).bind(JSON.stringify({...input,at,n:id}),c.key,at-3800,c.key,at-45000).first()
    if(row){
     const s=JSON.parse(row.data),now=Date.now()
     const events=s.moves,checkpoint=s.game.last
-    replay(s,events,now)
+    let error
+    replay(s,events,now,(e,failed)=>{if(e.n===id)error=failed})
     // The command was already committed. Losing a race to checkpoint
     // it is harmless and must never trigger resubmission of the input.
     if(events.length>=32||now-checkpoint>=1800||s.game.winSide){
-     if(await save(db,row,s,row.rev+1))return reply(s,row.rev+1,now,[])
+     if(await save(db,row,s,row.rev+1))return reply(s,row.rev+1,now,[],error)
     }
-    return reply(s,row.rev,now,events)
+    return reply(s,row.rev,now,events,error)
    }
   }
   row=await db.prepare('SELECT * FROM arena WHERE id=1').first()

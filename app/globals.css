@@ -812,3 +812,31 @@ input::placeholder{color:#97a5b9}
 .killFeed p{margin:0;display:grid;gap:1px;font:600 clamp(13px,3.4cqw,18px)/1.25 var(--serif);color:#f2efe6;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px #000}
 .killFeed b{font-weight:700}
 .mobilePlay .killFeed{top:30%}
+/* Touch skill wheel (傳說對決 style): circles on an arc around the attack button. */
+.battle .touchControls{--atk:clamp(64px,18cqw,86px);--skill:clamp(46px,12.5cqw,62px)}
+.skillWheel{position:absolute;right:calc(var(--guard) + var(--atk) / 2);bottom:50%;width:0;height:0;pointer-events:none}
+.battle .wheelSkill{position:absolute;left:0;top:0;width:var(--skill);aspect-ratio:1;margin:calc(var(--skill) / -2) 0 0 calc(var(--skill) / -2);padding:0;border-radius:50%;overflow:visible;pointer-events:auto;touch-action:none;
+ transform:rotate(var(--a)) translate(calc(var(--atk) / 2 + var(--skill) / 2 + 12px)) rotate(calc(-1 * var(--a)));
+ border:2px solid #e2bd72;box-shadow:0 0 0 2px #2a1709,0 2px 8px #000a;background-color:#120c07;display:grid;place-items:center}
+.wheelSkill .seal{font:700 clamp(13px,3.6cqw,17px) var(--serif);text-shadow:0 1px 2px #000}
+.wheelSkill .cooldown{border-radius:50%;font-size:clamp(14px,4cqw,19px)}
+.wheelSkill:disabled:not(:has(.cooldown)){filter:grayscale(.8) brightness(.6)}
+.wheelSkill.aiming{border-color:#7dff4f;box-shadow:0 0 0 2px #2a1709,0 0 14px #6dff3c}
+.wheelSkill.cancel{border-color:#ff5a4a;box-shadow:0 0 0 2px #2a1709,0 0 14px #ff3a2a}
+.wheelKnob{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(#fff8d8,#ffcf5a 60%,#b7781e);box-shadow:0 0 10px #ffd86a;pointer-events:none}
+@media(max-height:460px){.battle .touchControls{--atk:56px;--skill:44px}}
+/* Landscape phones: use the full width instead of a portrait column. */
+@media(orientation:landscape) and (max-height:560px){
+ .battle{max-width:none;--deck:clamp(96px,30dvh,140px)}
+}
+/* The menu version tag is a button that opens the release notes. */
+button.versionTag{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:0;height:auto;box-shadow:0 0 0 0 #f3cf7a;animation:tagHint 2.4s ease-out 1s 3}
+button.versionTag svg{width:13px;height:13px}
+button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;border-color:#f3cf7a;color:#fff3cf}
+@keyframes tagHint{0%{box-shadow:0 0 0 0 #f3cf7acc}70%{box-shadow:0 0 0 8px #f3cf7a00}100%{box-shadow:0 0 0 0 #f3cf7a00}}
+@media(prefers-reduced-motion:reduce){button.versionTag{animation:none}}
+.changeLog{max-height:min(68dvh,560px);overflow:auto;display:grid;gap:14px;text-align:left;padding-right:4px}
+.changeLog h3{margin:0;color:#f3cf7a;font:700 16px var(--serif);display:flex;align-items:center;gap:8px}
+.changeLog h3 small{font:600 11px var(--serif);color:#1b1206;background:#f3cf7a;border-radius:3px;padding:2px 6px}
+.changeLog .logTitle{margin:4px 0;color:#efe3c6;font-weight:600;font-size:13px}
+.changeLog pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 system-ui,"Noto Sans CJK TC",sans-serif;color:#d8ccb1}
