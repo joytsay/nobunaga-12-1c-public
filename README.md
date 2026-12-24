@@ -1,7 +1,7 @@
 # 《信長之野望》12.1c 網頁版
 
 第 12 版的可攜式原始碼。玩家以暱稱加入兩隊各五人的戰局，也可以進入演武場，由九位電腦武將陪練。武將帳篷提供織田軍 7 位和聯合軍 10 位專屬武將，港口提供 6 位共同可選的中立武將。選角可預覽模型和動作。部分技能與特效為網頁版近似實作。專案收尾與交付規則見 AGENTS.md。
-參考資料url: [信長之野望P資料站](https://sites.google.com/view/war3nobu/)
+參考資料url: [信長之野望P資料站](https://sites.google.com/view/war3nobu/)、[refrozen（Warcraft III: The Frozen Throne 1.26a 逆向工程，Apple Silicon）](https://github.com/retronative/refrozen)
 
 ## 本機啟動
 

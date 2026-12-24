@@ -375,7 +375,8 @@ function OnlinePage({practice}){
  const bots=[0,1].map(t=>active&&!playing?g.units.filter(u=>u.kind==='hero'&&u.t===t&&!u.owner):[])
  return <main className={playing?'playing':me?'entered':'login'}>
  {!playing&&<><div className="wallpaper" role="img" aria-label="冰封高塔與左側的織田信長"/><Snow/></>}
- {!playing&&<button type="button" className="versionTag menuVersion" title="查看更新紀錄" aria-label={'版本 v'+gameVersion+'，查看更新紀錄'} onClick={()=>show('log')}>v{gameVersion}<ScrollText aria-hidden="true"/></button>}
+ {/* Only on the first screen (name entry), not in the lobby or any dialog. */}
+ {!playing&&!me&&(!overlay||overlay==='log')&&<button type="button" className="versionTag menuVersion" title="查看更新紀錄" aria-label={'版本 v'+gameVersion+'，查看更新紀錄'} onClick={()=>show('log')}>v{gameVersion}<ScrollText aria-hidden="true"/></button>}
  {!playing&&me&&<Music/>}
  {!me?<><h1 className="brand" aria-label="《信長之野望》12.1c"><img src="/crest.webp" alt="《信長之野望》"/><span>12.1c</span></h1>
  <div className="ironmenu"><div className="suspension" aria-hidden="true"><i/><i/></div>

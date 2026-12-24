@@ -203,11 +203,13 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  <button disabled={paused} aria-label="軍備商店" className="funds" onClick={()=>{train(false);set(!shop)}}><img src="/coin.webp" alt=""/>{you.coins}<small>商店</small></button>
  <div className="general">
   <button aria-label={h.name+"戰績"} onClick={()=>{sound('select',.8);stats(true)}}><picture><source media="(prefers-reduced-motion:reduce)" srcSet={'/btn-'+h.art+'.png'}/><img src={you.hero?'/btn-'+h.art+'.png':'/portrait.webp'} alt={h.name}/></picture></button>
+  <b className="heroName">{h.name}</b>
   <strong className="hpText">{you.hp} / {you.max}</strong>
   <strong className="mpText">{you.mana} / {you.capacity}</strong>
   <div className="rank"><i style={{width:100*you.xp/you.need+'%'}}/>等級 {you.level}</div>
   <span className="ability"><img src="/power.webp" alt="攻擊"/>{you.atk-9+(you.boost>g.tick?you.bonus||0:0)} - {you.atk+9+(you.boost>g.tick?you.bonus||0:0)}</span>
  </div>
+ <span className="bagLabel" aria-hidden="true">物品</span>
  <div className="orderGrid">
   <button className="sigil" aria-label="返回主城" title="返回主城" style={art(0,0)} disabled={paused} onClick={()=>{send('move',lanes[1][you.t*4]);sound('order',.8)}}/>
   <button className="sigil" aria-label="停止移動" title="停止移動" style={art(1,0)} disabled={paused} onClick={()=>send('hold')}/>

@@ -816,7 +816,9 @@ input::placeholder{color:#97a5b9}
 .battle .touchControls{--atk:clamp(64px,18cqw,86px);--skill:clamp(46px,12.5cqw,62px)}
 .skillWheel{position:absolute;right:calc(var(--guard) + var(--atk) / 2);bottom:50%;width:0;height:0;pointer-events:none}
 .battle .wheelSkill{position:absolute;left:0;top:0;width:var(--skill);aspect-ratio:1;margin:calc(var(--skill) / -2) 0 0 calc(var(--skill) / -2);padding:0;border-radius:50%;overflow:visible;pointer-events:auto;touch-action:none;
- transform:rotate(var(--a)) translate(calc(var(--atk) / 2 + var(--skill) / 2 + 12px)) rotate(calc(-1 * var(--a)));
+ /* Inner ring: 45 degrees apart, the radius keeps a 10 px gap between circles and from the attack button. */
+ --r:max(calc(var(--atk) / 2 + var(--skill) / 2 + 12px),calc((var(--skill) + 10px) * 1.31));
+ transform:rotate(var(--a)) translate(var(--r)) rotate(calc(-1 * var(--a)));
  border:2px solid #e2bd72;box-shadow:0 0 0 2px #2a1709,0 2px 8px #000a;background-color:#120c07;display:grid;place-items:center}
 .wheelSkill .seal{font:700 clamp(13px,3.6cqw,17px) var(--serif);text-shadow:0 1px 2px #000}
 .wheelSkill .cooldown{border-radius:50%;font-size:clamp(14px,4cqw,19px)}
@@ -826,8 +828,27 @@ input::placeholder{color:#97a5b9}
 .wheelKnob{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(#fff8d8,#ffcf5a 60%,#b7781e);box-shadow:0 0 10px #ffd86a;pointer-events:none}
 @media(max-height:460px){.battle .touchControls{--atk:56px;--skill:44px}}
 /* Landscape phones: use the full width instead of a portrait column. */
-@media(orientation:landscape) and (max-height:560px){
- .battle{max-width:none;--deck:clamp(96px,30dvh,140px)}
+/* Landscape (phones turned sideways and wide PC windows): a 16:9 Warcraft III frame like the reference footage, letterboxed and never
+   stretched. Console at the bottom: minimap left, hero card centre, square command card right. */
+@media(orientation:landscape) and (min-aspect-ratio:4/3){
+ .battle{max-width:min(100vw,calc(100dvh * 16 / 9));--deck:clamp(100px,26dvh,300px);--cell:calc((var(--deck) - 22px) / 3);--mapw:calc((var(--deck) - 50px) * 1.6)}
+ .battle .minimap{width:var(--mapw);height:calc(var(--deck) - 50px);left:1.6%}
+ .battle .funds{width:var(--mapw);left:1.6%;height:24px}
+ .battle footer.warTable{grid-template-columns:minmax(0,1fr) calc(var(--cell) * 4 + 6px);justify-content:stretch;column-gap:2.4%;padding-left:calc(var(--mapw) + 4%)}
+ /* Hero card as in Warcraft III: a square portrait with the stats beside it, nothing stretched. */
+ .battle .general{justify-self:center;width:min(100%,calc(var(--deck) * 2.7));display:grid;grid-template-columns:calc(var(--deck) - 24px) 1fr;grid-template-rows:repeat(4,1fr);column-gap:8px;align-items:center;text-align:left;padding-right:6px}
+ .battle .general>button{grid-row:1/5;grid-column:1;height:100%;aspect-ratio:1;width:auto;flex:none}
+ .battle .general img{object-fit:cover}
+ .battle .general>:not(button){grid-column:2}
+ .battle .general .ability{display:flex!important}
+ /* Top bar: compact buttons, team scores and clock in the middle. */
+ .battle header{grid-template-columns:52px 52px 1fr minmax(120px,170px) 1fr 52px}
+ .battle .orderGrid{grid-template-columns:repeat(4,var(--cell));grid-template-rows:repeat(3,var(--cell));align-content:center}
+ .warTable:after{left:auto;right:calc(var(--cell) * 4 + 6px + 1.6% + 1.2%);width:10px}
+ .battle .orderGrid .glyph .seal,.battle .orderGrid .sigil .seal{font-size:calc(var(--cell) * .3);padding-top:4%}
+ .orderGrid .cooldown{font-size:calc(var(--cell) * .42)}
+ .orderGrid .glyph .skillKey,.orderGrid .glyph .skillState,.orderGrid b:not(.cooldown){font-size:max(9px,calc(var(--cell) * .15))}
+ .battle .general,.battle .general strong,.battle .general .rank,.battle .general .ability{font-size:clamp(12px,calc(var(--deck) * .075),20px)}
 }
 /* The menu version tag is a button that opens the release notes. */
 button.versionTag{pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;gap:5px;min-height:0;height:auto;box-shadow:0 0 0 0 #f3cf7a;animation:tagHint 2.4s ease-out 1s 3}
@@ -840,3 +861,58 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
 .changeLog h3 small{font:600 11px var(--serif);color:#1b1206;background:#f3cf7a;border-radius:3px;padding:2px 6px}
 .changeLog .logTitle{margin:4px 0;color:#efe3c6;font-weight:600;font-size:13px}
 .changeLog pre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 system-ui,"Noto Sans CJK TC",sans-serif;color:#d8ccb1}
+.battle .wheelSkill[data-ring=outer]{--r:calc(max(calc(var(--atk) / 2 + var(--skill) / 2 + 12px),calc((var(--skill) + 10px) * 1.31)) + var(--skill) + 10px)}
+/* Hero select in landscape: 16:9 board, 3D model on the left, hero info, skills and roster on the right. */
+@media(orientation:landscape) and (min-aspect-ratio:4/3){
+ .campBoard{width:min(100vw,calc(100dvh * 16 / 9));min-height:0;height:100dvh;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,46%);grid-template-rows:auto minmax(0,1fr)}
+ .campBoard .campDeck,.campBoard .campField{container-type:inline-size}
+ .campBoard .campTop{grid-column:1/3;font-size:clamp(13px,2.2dvh,18px)}
+ .campBoard .campField{grid-column:1;grid-row:2;min-height:0}
+ .campBoard .campDeck{grid-column:2;grid-row:2;border-top:0;border-left:5px ridge #70482d;display:flex;flex-direction:column;min-height:0;overflow:auto}
+ .campBoard .campRoll{--cell:clamp(30px,min(9.5dvh,calc((46vw - 120px) / 8)),96px)}
+ .campBoard .campRoll span{font-size:clamp(9px,calc(var(--cell) * .2),16px)}
+ .campBoard .campRoll .company>b{font-size:clamp(11px,2.4dvh,18px)}
+ .campBoard .skillStrip button{min-height:clamp(24px,4.6dvh,38px)}
+ .campBoard .deployRow{margin-top:auto}
+ .campBoard .skillStrip button{font-size:clamp(12px,2.1dvh,16px)}
+}
+@media(orientation:landscape) and (min-aspect-ratio:4/3) and (max-height:560px){
+ .campBoard .campReport .miniArt,.campBoard .campReport .badgeArt{display:none}
+ .campBoard .campReport{min-height:0;padding:2px 6px}
+ .campBoard .campTop{padding-block:2px}
+ .campBoard .deployRow{padding-block:3px}
+}
+.heroName,.bagLabel{display:none}
+/* Landscape battle console laid out like the reference footage: portrait with HP/MP under it, hero info
+   (name, level bar, attack), a separate 2x3 物品 grid, then the 4x3 command card. */
+@media(orientation:landscape) and (min-aspect-ratio:4/3){
+ .battle footer.warTable{grid-template-columns:calc(var(--cell) * 2.2) calc(var(--cell) * 3.6) var(--cell) var(--cell) minmax(14px,1fr) repeat(4,var(--cell));grid-template-rows:repeat(3,var(--cell));column-gap:3px;row-gap:3px;align-content:center;justify-content:stretch}
+ .battle .general,.battle .orderGrid{display:contents}
+ .battle .general>button{grid-area:1/1/3/2;width:100%;height:100%;aspect-ratio:auto;border:2px ridge #503727;background:#000}
+ .battle .general .hpText,.battle .general .mpText{grid-area:3/1;text-align:center;line-height:1.05;font-size:clamp(11px,calc(var(--cell) * .27),19px)!important}
+ .battle .general .hpText{align-self:start;color:#3df04a}
+ .battle .general .mpText{align-self:end;margin-bottom:2px}
+ .battle .general .heroName{display:block;grid-area:1/2;align-self:end;text-align:center;color:#f4e6c0;font-weight:700}
+ .battle .general .rank{grid-area:2/2;align-self:start;margin:0 18%;background:#2b0b33;border:1px solid #8a5aa0;color:#e9d7f5;text-align:center}
+ .battle .general .rank i{background:#7a2c95}
+ .battle .general .ability{grid-area:2/2/4/3;align-self:center;justify-content:center;gap:6px}
+ .battle .general>:not(button){background:none}
+ .battle .general .heroName{position:relative}
+ .battle footer.warTable:has(.heroName){background-image:linear-gradient(90deg,transparent calc(var(--mapw) + 4% + var(--cell) * 2.2 + 3px),#000c calc(var(--mapw) + 4% + var(--cell) * 2.2 + 3px),#000c calc(var(--mapw) + 4% + var(--cell) * 5.8 + 3px),transparent calc(var(--mapw) + 4% + var(--cell) * 5.8 + 3px)),url(/hide.webp)}
+ .battle .general .rank{margin:0 6%!important;border-radius:2px}
+ .battle .bagLabel{display:block;grid-area:1/3/2/5;align-self:center;text-align:center;font:600 clamp(11px,calc(var(--cell) * .26),17px) var(--serif);color:#f3dfa8}
+ .battle .orderGrid>:nth-child(5){grid-area:2/3}.battle .orderGrid>:nth-child(6){grid-area:2/4}
+ .battle .orderGrid>:nth-child(7){grid-area:3/3}.battle .orderGrid>:nth-child(4){grid-area:3/4}
+ .battle .orderGrid>:nth-child(1){grid-area:1/6}.battle .orderGrid>:nth-child(2){grid-area:1/7}
+ .battle .orderGrid>:nth-child(3){grid-area:1/8}.battle .orderGrid>:nth-child(8){grid-area:1/9}
+ .battle .orderGrid>:nth-child(9){grid-area:3/6}.battle .orderGrid>:nth-child(10){grid-area:3/7}
+ .battle .orderGrid>:nth-child(11){grid-area:3/8}.battle .orderGrid>:nth-child(12){grid-area:3/9}
+ .battle .orderGrid>*{box-shadow:0 0 0 2px #100b08,0 0 0 3px #37231a}
+ .warTable:after{display:none}
+ /* Top bar: menu buttons on the left, clock in the centre, team scores on the right. */
+ .battle header{grid-template-columns:auto auto auto minmax(0,1fr) minmax(120px,170px) minmax(0,1fr) auto auto;gap:6px;padding-inline:10px}
+ .battle header button:first-child{grid-area:1/1}.battle header .speaker{grid-area:1/2}.battle header button:last-child{grid-area:1/3}
+ .battle header .clock{grid-area:1/5}.battle header .blue{grid-area:1/7}.battle header .red{grid-area:1/8}
+ .battle header button:not(.clock){font-size:clamp(11px,1.9dvh,15px);gap:4px;padding:0 12px;width:auto}
+ .battle header button span{display:inline}
+}
