@@ -900,13 +900,15 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
  .battle .general .heroName{position:relative}
  .battle footer.warTable:has(.heroName){background-image:linear-gradient(90deg,transparent calc(var(--mapw) + 4% + var(--cell) * 2.2 + 3px),#000c calc(var(--mapw) + 4% + var(--cell) * 2.2 + 3px),#000c calc(var(--mapw) + 4% + var(--cell) * 5.8 + 3px),transparent calc(var(--mapw) + 4% + var(--cell) * 5.8 + 3px)),url(/hide.webp)}
  .battle .general .rank{margin:0 6%!important;border-radius:2px}
- .battle .bagLabel{display:block;grid-area:1/3/2/5;align-self:center;text-align:center;font:600 clamp(11px,calc(var(--cell) * .26),17px) var(--serif);color:#f3dfa8}
- .battle .orderGrid>:nth-child(5){grid-area:2/3}.battle .orderGrid>:nth-child(6){grid-area:2/4}
- .battle .orderGrid>:nth-child(7){grid-area:3/3}.battle .orderGrid>:nth-child(4){grid-area:3/4}
- .battle .orderGrid>:nth-child(1){grid-area:1/6}.battle .orderGrid>:nth-child(2){grid-area:1/7}
- .battle .orderGrid>:nth-child(3){grid-area:1/8}.battle .orderGrid>:nth-child(8){grid-area:1/9}
- .battle .orderGrid>:nth-child(9){grid-area:3/6}.battle .orderGrid>:nth-child(10){grid-area:3/7}
- .battle .orderGrid>:nth-child(11){grid-area:3/8}.battle .orderGrid>:nth-child(12){grid-area:3/9}
+ /* Items: a 2 x 3 block. Command card: row 1 empty, + at the end of row 2, W E R T on row 3. */
+ .battle .orderGrid .bag0{grid-area:1/3}.battle .orderGrid .bag1{grid-area:1/4}
+ .battle .orderGrid .bag2{grid-area:2/3}.battle .orderGrid .bag3{grid-area:2/4}
+ .battle .orderGrid .bag4{grid-area:3/3}.battle .orderGrid .bag5{grid-area:3/4}
+ .battle .orderGrid .cell4{grid-area:1/9}.battle .orderGrid .trainSkill{grid-area:2/9}
+ .battle .orderGrid .k0{grid-area:3/6}.battle .orderGrid .k1{grid-area:3/7}.battle .orderGrid .k2{grid-area:3/8}.battle .orderGrid .k3{grid-area:3/9}
+ .battle .orderGrid .cardBlank{display:block}
+ .battle .orderGrid .c1{grid-area:1/6}.battle .orderGrid .c2{grid-area:1/7}.battle .orderGrid .c3{grid-area:1/8}
+ .battle .orderGrid .c5{grid-area:2/6}.battle .orderGrid .c6{grid-area:2/7}.battle .orderGrid .c7{grid-area:2/8}
  .battle .orderGrid>*{box-shadow:0 0 0 2px #100b08,0 0 0 3px #37231a}
  .warTable:after{display:none}
  /* Top bar: menu buttons on the left, clock in the centre, team scores on the right. */
@@ -916,3 +918,53 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
  .battle header button:not(.clock){font-size:clamp(11px,1.9dvh,15px);gap:4px;padding:0 12px;width:auto}
  .battle header button span{display:inline}
 }
+
+/* Portrait command card: 1 2 3 = items, 4 = empty (屬性 while learning), 5 6 7 = items, 8 = + learn, 9-12 = W E R T. */
+.orderGrid .bag0{grid-area:1/1}.orderGrid .bag1{grid-area:1/2}.orderGrid .bag2{grid-area:1/3}.orderGrid .cell4{grid-area:1/4}
+.orderGrid .bag3{grid-area:2/1}.orderGrid .bag4{grid-area:2/2}.orderGrid .bag5{grid-area:2/3}.orderGrid .trainSkill{grid-area:2/4}
+.orderGrid .k0{grid-area:3/1}.orderGrid .k1{grid-area:3/2}.orderGrid .k2{grid-area:3/3}.orderGrid .k3{grid-area:3/4}
+.orderGrid .cardBlank{display:none}
+.slotBlank{display:block;min-width:0;min-height:0;background:radial-gradient(ellipse at 50% 45%,#1b1510,#070605 80%);box-shadow:inset 0 0 0 1px #2c2117}
+.orderGrid .gearSeal{display:flex;align-items:center;justify-content:center}
+.orderGrid .attrCross{display:block}
+.orderGrid .cancelLearn{display:flex;align-items:center;justify-content:center;background:radial-gradient(#3a1410,#0b0504 80%);color:#ffb19a}
+.orderGrid .cancelLearn svg{width:55%;height:55%}
+/* W E R T fade into the current skill level after the battle starts. */
+.glyph .skillRank{position:absolute;bottom:0;left:0;padding:1px 3px;line-height:1;pointer-events:none;background:#100b06e8;color:#9dff7a;font:700 clamp(11px,3cqw,15px)/1 Georgia,serif;text-shadow:0 1px 1px #000;opacity:0;transition:opacity 1.4s}
+.glyph .skillKey{transition:opacity 1.4s}
+.orderGrid.ranked .glyph:not(.learnGlyph):has(.skillRank) .skillKey{opacity:0}
+.orderGrid.ranked .glyph .skillRank{opacity:1}
+.learnGlyph .learnPlus{position:absolute;top:2%;right:6%;color:#a5ff6e;font:900 clamp(16px,5cqw,26px)/1 Georgia,serif;text-shadow:0 0 4px #000,0 0 6px #3f9c1a}
+.orderGrid .learnGlyph:disabled{filter:grayscale(.85) brightness(.55)}
+.orderGrid.learning .learnGlyph.canTrain{animation:learnPulse 1.2s ease-in-out infinite}
+@keyframes learnPulse{50%{outline-color:#d8ff9a;filter:brightness(1.5)}}
+@media(orientation:landscape) and (min-aspect-ratio:4/3){.learnGlyph .learnPlus{font-size:calc(var(--cell) * .38)}.glyph .skillRank{font-size:max(9px,calc(var(--cell) * .15))}}
+/* Press-and-hold explanation bubble. */
+.pressTip{position:fixed;z-index:60;transform:translate(-50%,-100%);max-width:min(78vw,300px);padding:7px 10px;background:#0b0907f2;border:1px solid #c9a35c;border-radius:4px;color:#f6e7c2;font:13px/1.45 var(--serif);box-shadow:0 4px 14px #000a;pointer-events:none;white-space:pre-wrap;animation:tipIn .15s ease-out}
+@keyframes tipIn{from{opacity:0;transform:translate(-50%,-90%)}}
+.battle button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Summon command bar (雜賀眾 and other summons). */
+.squadBar{position:absolute;top:calc(var(--bar,44px) + 46px);left:50%;transform:translateX(-50%);z-index:14;display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:center;max-width:92%}
+.squadBar button{min-height:30px;padding:0 10px;font-size:13px;display:inline-flex;align-items:center;gap:4px;background:linear-gradient(#21301a,#0b1108);border:1px solid #6fa04a;color:#d5ffb8;border-radius:3px}
+.squadBar.active button:first-child{border-color:#7dff4f;box-shadow:0 0 8px #5fff2a88;color:#efffe2}
+.squadBar button svg{width:15px;height:15px}
+.squadBar small{width:100%;text-align:center;color:#d8f5c4;font-size:12px;text-shadow:0 1px 2px #000}
+/* 戰況總覽: each player row opens a kill ledger. */
+.results button.result{width:100%;background:none;border:0;border-bottom:1px solid #ffffff14;color:inherit;font:inherit;cursor:pointer;min-height:0;padding:3px 4px;display:flex;justify-content:space-between;box-shadow:none}
+.results button.result:hover,.results button.result.open{background:#f3cf7a1f}
+.ledger{margin-top:10px;border:1px solid #6a5232;background:#0a0806cc;padding:8px 10px;display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;text-align:left}
+.ledger h4{grid-column:1/3;margin:0 0 4px;font:700 14px var(--serif);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ledger h4 b{color:#f6e7c2}.ledger h4 small{color:#bba67c;font-size:11px}
+.ledger h5{margin:0 0 3px;color:#f3cf7a;font:600 12px var(--serif)}
+.ledger p{margin:0;font-size:12px;color:#e8dcc0;display:flex;justify-content:space-between;gap:8px}
+.ledger p.none{color:#8d7f66}
+.ledgerHint{margin:8px 0 0;font-size:12px;color:#bba67c}
+/* Online count on the first screen opens the recent match list. */
+button.status{pointer-events:auto;cursor:pointer;font:inherit;color:inherit;border:0;background:none;min-height:0;box-shadow:none}
+button.status:hover{color:#fff3cf}
+.history{max-height:min(66dvh,520px);overflow:auto}
+.history table{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
+.history th{color:#f3cf7a;font:600 12px var(--serif);position:sticky;top:0;background:#120d08;padding:4px 6px}
+.history td{padding:4px 6px;border-top:1px solid #ffffff12;color:#e8dcc0;white-space:nowrap}
+.history td.win{color:#8dff7a}.history td.lose{color:#ff9a8a}
+.history p{color:#bba67c;font-size:13px}
