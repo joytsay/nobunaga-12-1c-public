@@ -658,7 +658,7 @@ input::placeholder{color:#97a5b9}
 .campActor{position:absolute;inset:26% 10% 3%;pointer-events:none}
 .campActor canvas{width:100%;height:100%;display:block;pointer-events:auto;touch-action:none;cursor:grab}
 .campMissing{display:block;width:64px;margin:24% auto}
-.greenRing{position:absolute;bottom:12%;left:31%;width:38%;height:13%;border-radius:50%;border:2px solid #6bfc27;box-shadow:0 0 8px #5edd2166,inset 0 0 15px #afff3066;background:radial-gradient(#0a0b03db,#14200915)}
+.greenRing{position:absolute;bottom:12%;left:31%;width:38%;height:13%;border-radius:50%;background:radial-gradient(ellipse closest-side,#120e09ab,#20150952 50%,transparent)}
 .inspectUnit{position:absolute;right:2%;bottom:15%;font-size:clamp(12px,3.2cqw,15px);background:#090e13c9}
 .campTip{position:absolute;bottom:2%;left:3%;max-width:94%;color:#ffe76e;text-shadow:1px 1px 2px black;font:500 clamp(12px,3.2cqw,15px)/1.45 system-ui}
 .campTip:has(b){color:white;border:2px ridge #a08646;background:#0d161df5;padding:5px 9px;max-height:36%;overflow:auto}
@@ -968,3 +968,19 @@ button.status:hover{color:#fff3cf}
 .history td{padding:4px 6px;border-top:1px solid #ffffff12;color:#e8dcc0;white-space:nowrap}
 .history td.win{color:#8dff7a}.history td.lose{color:#ff9a8a}
 .history p{color:#bba67c;font-size:13px}
+
+/* Standalone live skill reel, reached from the practice deep link. */
+.combatReel{height:100dvh;overflow:hidden;display:grid;place-items:center;background:#0a131a}
+.combatReel .world{cursor:default;pointer-events:none}
+.combatReel button{min-width:44px;height:44px;border:1px solid #b89a62a6;background:linear-gradient(#30261cee,#0b0b0ef2);color:#ffe5b7;border-radius:3px;padding:0 9px;font-size:1rem}
+.combatReel>p,.combatReel section{position:relative;z-index:1;background:#091421ed;border:1px solid #bd9d63;padding:12px;box-shadow:0 5px 21px #040b15a6}
+.combatReel .reelBack{position:absolute;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));z-index:1}
+.combatReel section{display:flex;align-items:center;gap:30px;position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));background:linear-gradient(165deg,#221d17f7,#0d0e10f5);padding:10px 13px}
+.combatReel section>div,.combatReel nav{display:flex;align-items:center;gap:10px}
+.combatReel nav{gap:6px}
+.combatReel section>div{min-width:215px}
+.combatReel section img{width:52px;height:52px;border:1px solid #bc9656}
+.combatReel section small{font-size:.9rem;color:#f3e4ca}
+.combatReel h2{font-size:1.3rem;line-height:1.3;letter-spacing:.08em}
+@media(max-width:565px){.combatReel section{flex-direction:column;gap:8px}.combatReel section>div{width:100%}.combatReel section img{width:45px;height:45px}}
+@media(max-height:500px){.combatReel section{bottom:max(6px,env(safe-area-inset-bottom));padding:5px 9px;gap:14px}.combatReel section img{width:42px;height:42px}.combatReel h2{font-size:1.11rem}}
