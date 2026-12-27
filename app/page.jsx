@@ -8,6 +8,7 @@ import {castMotion} from '../lib/techniques'
 import {newer,unpackRoom,acknowledge,rulesVersion} from '../lib/roomwire'
 import {roomTiming} from '../lib/movement'
 import {training} from '../lib/practice'
+import {createReel,highlights} from '../lib/reel'
 import {gameVersion} from '../lib/version'
 import {changelog} from '../lib/changelog'
 import {prepareAudio,sound} from '../lib/sound'
@@ -267,9 +268,44 @@ function Briefing(props){
  useObserver({scene:'briefing',hero:props.hero})
  return <main><Camp {...props}/></main>
 }
+function CombatReel({leave}){
+ const canvas=useRef(null),hud=useRef(null),reel=useRef(null)
+ const [loaded,ready]=useState(false),[error,fail]=useState(false)
+ const [[index,hold],choose]=useState([0,false])
+ const clip=highlights[index],hero=heroes[clip.hero]
+ useEffect(()=>{
+  const stop=new AbortController(),noop=()=>{}
+  const playback=createReel((i,freeze)=>choose([i,freeze]))
+  reel.current=playback
+  const mini=document.createElement('canvas')
+  mini.width=336;mini.height=210
+  const state={current:{info:playback.info,reel:playback,blocked:true,training:true,mode:noop,progress:noop,measure:noop,send:noop,dismiss:noop,selectSquad:noop,failed:()=>fail(true)}}
+  import('../lib/field3d').then(({mountField})=>{
+   if(!stop.signal.aborted)return mountField(canvas.current,hud.current,mini,state,()=>ready(true),stop.signal)
+  }).catch(()=>{if(!stop.signal.aborted)fail(true)})
+  return ()=>stop.abort()
+ },[])
+ return <main className="combatReel angled">
+  <canvas ref={canvas} className="world" aria-label="絕招演示戰場"/>
+  <canvas ref={hud} className="labels" aria-hidden="true"/>
+  <button onClick={leave} className="reelBack"><ChevronLeft size={18}/>單機試玩</button>
+  {error||!loaded?<p role="status">{error?'戰場載入失敗，請重新整理':'正在載入戰場…'}</p>:
+   <section aria-label="絕招演示控制">
+    <div><img src={'/btn-'+hero.art+'.png'} alt=""/><div><small>{hero.name}　{clip.skill.key}</small><h2>{clip.skill.name}</h2></div></div>
+    <nav>
+     <button aria-label="上一招" onClick={()=>reel.current.select(index-1,hold)}><ChevronLeft size={21}/></button>
+     <button onClick={()=>reel.current.select(index,!hold)}>{hold?<Play size={17}/>:<Pause size={17}/>}{hold?'連播':'定格'}</button>
+     <button aria-label="重新播放這一招" onClick={()=>reel.current.select(index)}><RotateCcw size={18}/></button>
+     <button aria-label="下一招" onClick={()=>reel.current.select(index+1,hold)}><ChevronLeft size={21} style={{transform:'rotate(180deg)'}}/></button>
+    </nav>
+   </section>}
+ </main>
+}
+
 export function Dojo({exit}){
  const [live,start]=useState(false),[team,setTeam]=useState(0),[hero,pick]=useState(0)
  const [easy,setEasy]=useState(true),[seed,rotate]=useState(0)
+ const [effects,setEffects]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).has('effects'))
  const [gallery,show]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).has('model'))
  function inspect(active){
   const url=new URL(location.href)
@@ -278,6 +314,9 @@ export function Dojo({exit}){
   history.replaceState({},'',url)
   show(active)
  }
+ if(effects)return <CombatReel leave={()=>{
+  const url=new URL(location.href);url.searchParams.delete('effects');history.replaceState({},'',url);setEffects(false)
+ }}/>
  if(gallery)return <Gallery army={team} hero={hero} back={()=>inspect(false)}/>
  return live?<Drill hero={hero} team={team} easy={easy} roundSeed={seed} leave={count=>{start(false);rotate(x=>x+count)}}/>:<Briefing easy={easy} setEasy={setEasy} team={team} setTeam={setTeam} hero={hero} pick={pick} inspect={()=>inspect(true)} go={()=>start(true)} exit={exit}/>
 }

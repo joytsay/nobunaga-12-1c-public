@@ -4,7 +4,7 @@ import {generalKit} from '../lib/nobunaga.js'
 import {action,advance} from '../lib/arena.js'
 import {training} from '../lib/practice.js'
 import {castMotion,techniques} from '../lib/techniques.js'
-import {drawSkill,visual} from '../lib/skillfx.js'
+import {verifyEffects} from './skillfx.mjs'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {readFileSync} from 'node:fs'
@@ -15,6 +15,7 @@ assert.deepEqual(heroes.filter(h=>h.side===0).map(h=>h.name),'織田信長 服�
 assert.deepEqual(heroes.filter(h=>h.side===1).map(h=>h.name),'望月千代女 今川義元 菊姬 百地三太夫 風魔小太郎 伊達政宗 淺井長政 真田幸村 雜賀孫市 霧隱才藏'.split(' '))
 assert.deepEqual(heroes.filter(h=>h.side===2).map(h=>h.name),'前田慶次 明智秀滿 明智光秀 佐佐木小次郎 宮本武藏 阿市'.split(' '))
 let casts=0,clips=0
+const visuals=new Map(),pulses=[]
 for(const h of heroes){
  const buf=readFileSync('public/'+(h.face?'general-'+h.model:'nobunaga-121c')+'.glb')
  assert(readFileSync('public/btn-'+h.art+'.png').length>1000)
@@ -66,6 +67,22 @@ for(const h of heroes){
    assert(u.zones?.every(z=>techniques[z.skill])??true)
    if(h.face!==0)assert(!event.thorns&&!u.crimson)
    if(sk.id==='A06P')assert.equal(u.x,event.a)
+   if(!visuals.has(sk.id)){
+    visuals.set(sk.id,structuredClone(event))
+    // Capture the host's real delayed effects without advancing the roster test.
+    const zones=u.zones?.filter(z=>z.skill===sk.id)??[]
+    if(zones.length||event.thorns||sk.id==='A0JJ'){
+     const copy=structuredClone(s),seenPulses=new Set()
+     const end=zones.length?Math.max(...zones.map(z=>z.at+z.every*(z.left-1))):event.thorns?u.thorns:u.crimson
+     for(let tick=g.tick+1;tick<=end;tick++){
+      advance(copy,tick*100)
+      for(const f of copy.game.effects){
+       if(f.from!==u.id||f.skill!==sk.id||!f.pulse||seenPulses.has(f))continue
+       seenPulses.add(f);pulses.push(f)
+      }
+     }
+    }
+   }
    if(sk.id==='A0JO'){
     advance(s,200)
     assert(g.effects.some(f=>f.skill===sk.id&&f.pulse&&!f.castName))
@@ -76,19 +93,14 @@ for(const h of heroes){
 }
 console.log('23 rigs, '+clips+' motion clips, '+casts+' valid casts by side, 46 server-side team cases')
 
-// Exercise projection and geometry at three animation phases for every active skill.
-const camera=new T.PerspectiveCamera(48,390/844,.1,100)
-camera.position.set(1,9,12);camera.lookAt(0,0,0);camera.updateMatrixWorld()
-const coord=(x,y)=>assert(Number.isFinite(x)&&Number.isFinite(y))
-const ctx={save(){},restore(){},beginPath(){},stroke(){},moveTo:coord,lineTo(x,y){coord(x,y);this.points++},arc(x,y,r){coord(x,y);assert(r>0)},fill(){},createRadialGradient(x,y,a,b,c,r){coord(x,y);coord(a,r);return {addColorStop(){}}}}
-const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id))
-assert.deepEqual(Object.keys(techniques).sort(),active.sort())
-for(const id of active){
- ctx.points=0
- const q=visual({skill:id,radius:50},new T.Vector3(0,1,0),new T.Vector3(1,.3,1),0)
- for(const t of [.16,.48,.85])drawSkill(ctx,camera,390,844,q,t,true)
- assert(ctx.points>0,id)
-}
+const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id)).sort()
+assert.deepEqual(Object.keys(techniques).sort(),active)
+assert.deepEqual([...visuals.keys()].sort(),active)
+assert.deepEqual(pulses.filter(f=>f.skill==='A0JM').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
+assert.equal(pulses.filter(f=>f.skill==='A03T').length,11)
+assert.equal(pulses.filter(f=>f.skill==='A0JJ').length,8)
+assert.equal(pulses.filter(f=>f.skill==='A04O').length,1)
+verifyEffects([...visuals.values()],pulses)
 // Simulate the same unassisted mid-lane approach with each hero.
 const seen=new Set()
 for(const h of heroes){
@@ -117,4 +129,4 @@ for(const h of heroes){
  assert(first!==null,h.name)
 }
 assert.equal(seen.size,23)
-console.log('Verified 71 visual paths, rotating rosters and opening damage across 23 drills.')
+console.log('Verified rotating rosters and opening damage across 23 drills.')

@@ -97,10 +97,6 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  const waiting=!err&&(intro||loaded<9)
  const [preview,aim]=useState(null),[target,targetSkill]=useState(null)
  const held=useRef(false),delay=useRef()
- // Keep the range ring up briefly after a cast so a tap or hotkey still shows it.
- const [echo,setEcho]=useState(null),echoTimer=useRef()
- function flash(i){setEcho(i);clearTimeout(echoTimer.current);echoTimer.current=setTimeout(()=>setEcho(null),900)}
- useEffect(()=>()=>clearTimeout(echoTimer.current),[])
  const clearHold=()=>clearTimeout(delay.current)
  useEffect(()=>clearHold,[])
  // Holding a skill button now shows its explanation; touch aiming uses the skill wheel.
@@ -109,7 +105,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  function aimAt(x,y,id){
   if(target==null)return
   if(target<0)send('move',{x,y,target:Number.isSafeInteger(id)?id:null})
-  else{send('cast',Number.isSafeInteger(id)?{i:target,x,y,target:id}:{i:target,x,y});flash(target)}
+  else{send('cast',Number.isSafeInteger(id)?{i:target,x,y,target:id}:{i:target,x,y})}
   targetSkill(null);aim(null)
  }
  const cancelTarget=()=>{targetSkill(null);aim(null)}
@@ -185,7 +181,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     clearHold();aim(null)
     if(!touch&&aimed(slot.i)){targetSkill(slot.i);return}
     targetSkill(null)
-    commands.current('cast',{i:slot.i});flash(slot.i)
+    commands.current('cast',{i:slot.i})
    }
   }
   window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)
@@ -208,7 +204,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     disabled:paused||locked||cd>0||you.mana<s.cost,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
-  cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});flash(i);sound('select',.5)}
+  cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});sound('select',.5)}
  }:null
  const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
  const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
@@ -223,11 +219,18 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
- <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview??echo} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
+ <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
- {g.effects.filter(e=>!e.motion||e.damage).map((e,i)=><g key={i} stroke={e.type===2?'#5dffbc':e.type?'#ffde77':e.t?'#ff5321':'#8eeaff'} strokeWidth={e.type?7:3} opacity={Math.min(1,(e.end-g.tick)/3)}><line x1={e.x} y1={e.y} x2={e.a} y2={e.b}/><circle cx={e.a} cy={e.b} r={e.type===3?167:e.type===2?78:e.type?36:10} fill={e.type===2?'#63f1b856':'#fff6a849'}/></g>)}
+ {g.effects.filter(e=>!e.motion||e.damage).map((e,i)=>{
+  const tint=e.skill&&techniques[e.skill]?'#'+techniques[e.skill].color.toString(16).padStart(6,'0'):e.type===2?'#5dffbc':e.type?'#ffde77':e.t?'#ff7534':'#8edcff'
+  const radius=e.radius||(e.type?65:18)
+  return <g key={i}>
+   <defs><radialGradient id={'hitBloom'+i}><stop stopColor="#fff4c3"/><stop offset=".3" stopColor={tint} stopOpacity=".78"/><stop offset="1" stopColor={tint} stopOpacity="0"/></radialGradient></defs>
+   <ellipse opacity={Math.min(1,(e.end-g.tick)/4)} cx={e.a} cy={e.b} rx={radius} ry={radius*.81} fill={'url(#hitBloom'+i+')'}/>
+  </g>
+ })}
  </svg>
  {you.dest&&<div className="destination" style={point(you.dest)}/>}
  {g.units.filter(a=>a.hp>0).map(u=>{
@@ -306,7 +309,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     onPointerEnter={e=>{if(!s.passive&&e.pointerType==='mouse')aim(i)}} onPointerLeave={()=>aim(null)}
     onPointerDown={()=>{if(!s.passive)holdSkill(i)}} onPointerUp={()=>{clearHold();aim(null)}}
     onPointerCancel={()=>{clearHold();aim(null)}} onContextMenu={e=>e.preventDefault()}
-    onClick={()=>{if(!held.current&&!s.passive){if(!touch&&aimed(i))targetSkill(i);else{targetSkill(null);send('cast',{i});flash(i)}}held.current=false}}>
+    onClick={()=>{if(!held.current&&!s.passive){if(!touch&&aimed(i))targetSkill(i);else{targetSkill(null);send('cast',{i})}}held.current=false}}>
     {seal(s)}
     {cd>0&&<b className="cooldown" style={{'--remain':(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360+'deg'}}>{cd}</b>}
     <span className="skillKey">{key}</span>
