@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
 import {Aperture,Map,Focus,Plus,Minus,PersonStanding,MountainSnow,Gamepad2,Keyboard,Swords} from 'lucide-react'
+import {stickFilter} from '../lib/steering'
 import {stickVector} from '../lib/device'
 
 // Set while a press-and-hold tooltip is showing, so that release does not also act.
@@ -41,25 +42,22 @@ function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
 }
 export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=null}){
  const stickPointer=useRef(null),knob=useRef(),ring=useRef()
- // A lifting finger often reports one last sideways jump. Sharp turns wait 70 ms
- // and are dropped if the finger lifts first, so the hero does not side-step or turn.
- const applied=useRef(null),pending=useRef(null)
- function apply(x,y){applied.current=[x,y];engine.steer(x,-y)}
+ const steering=useRef(null)
+ // The engine is installed asynchronously. Read the handler of this gesture.
+ const input=useRef(engine)
+ input.current=engine
+ if(!steering.current)steering.current=stickFilter((x,y)=>input.current?.steer(x,-y))
  function drag(e){
   if(blocked||stickPointer.current!==e.pointerId)return
   const rect=ring.current.getBoundingClientRect(),r=rect.width/2
   const [x,y]=stickVector(e.clientX-rect.left-r,e.clientY-rect.top-r,r*.68)
   knob.current.style.transform='translate('+x*r*.68+'px,'+y*r*.68+'px)'
-  const last=applied.current
-  clearTimeout(pending.current);pending.current=null
-  if(last&&(last[0]||last[1])&&(x||y)&&(x*last[0]+y*last[1])/(Math.hypot(x,y)*Math.hypot(...last))<.82){
-   pending.current=setTimeout(()=>{pending.current=null;if(stickPointer.current!==null)apply(x,y)},70)
-  }else apply(x,y)
+  steering.current.move(x,y)
  }
  function release(e){
   if(stickPointer.current===null||e?.pointerId!=null&&e.pointerId!==stickPointer.current)return
   stickPointer.current=null
-  clearTimeout(pending.current);pending.current=null;applied.current=null
+  steering.current.cancel()
   if(knob.current)knob.current.style.transform=''
   engine.steer(0,0)
  }
@@ -123,7 +121,7 @@ export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiti
   {perf&&!tools&&!paused&&!waiting&&<button type="button" className="frameMeter" aria-label="幀率資訊" aria-expanded={details} onClick={()=>inspect(!details)}>
    {perf.fps} FPS
    {details&&<small>{perf.backend} · {perf.width} × {perf.height}<br/>每幀處理　{perf.draw} ms<br/>P95　{perf.p95} ms<br/>{perf.seconds} 秒平均　{perf.average} FPS
-    {info.link&&<><br/>往返延遲　{Math.round(info.link.timing.rtt*1000)} ms<br/>伺服器處理　{info.link.timing.server} ms<br/>位置更新　{Math.round(info.link.timing.interval*1000)} ms</>}
+    {info.link&&<><br/>移動預測　{perf.pilot?'Cheetah 60 Hz':'內建'}<br/>往返延遲　{Math.round(info.link.timing.rtt*1000)} ms<br/>伺服器處理　{info.link.timing.server} ms<br/>位置更新　{Math.round(info.link.timing.interval*1000)} ms</>}
    </small>}
   </button>}
   <div className={'cameraTools'+(tools?' expanded':'')}>
