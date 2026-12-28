@@ -49,3 +49,9 @@ yarn-error.log*
 
 # Reference gameplay footage (999 MB, too large for GitHub)
 Warcraft_III_2025_12_01織田信長魔獸信長12_5c.mp4
+
+# Cheetah outputs. npm run build:motion regenerates them from motion/src.
+/motion/src/game/
+/motion/src/purr.generated.d.ts
+/motion/node_modules/
+/public/motion/

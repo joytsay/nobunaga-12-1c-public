@@ -1,21 +1,23 @@
 {
   "name": "site-creator-vinext-starter",
-  "version": "0.0.31",
+  "version": "0.0.32",
   "private": true,
   "engines": {
-    "node": ">=22.13.0"
+    "node": ">=24.22.1"
   },
   "scripts": {
     "install:ci": "node scripts/install-ci.mjs",
-    "dev": "node scripts/run-framework.mjs dev",
-    "build": "node scripts/export-dojo.mjs && node scripts/run-framework.mjs build",
+    "dev": "npm run build:motion && node scripts/run-framework.mjs dev",
+    "build": "npm run build:motion && node scripts/export-dojo.mjs && node scripts/run-framework.mjs build",
     "test:studio": "node tests/studio.mjs",
     "export:dojo": "node scripts/export-dojo.mjs",
-    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0"
+    "start": "node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js dev --config dist/server/wrangler.json --local --persist-to .wrangler/state --ip 127.0.0.1 --inspector-port 0",
+    "build:motion": "node scripts/build-motion.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
     "@hookform/resolvers": "^5.7.1",
+    "@purrnet/cheetah": "0.56.0",
     "@shadcn/react": "^0.3.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
@@ -42,6 +44,7 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "1.37.1",
     "@cloudflare/workers-types": "4.20260515.1",
+    "@purrnet/vite": "0.56.0",
     "@tailwindcss/postcss": "4.2.1",
     "@types/node": "22.19.19",
     "@types/react": "19.2.14",
