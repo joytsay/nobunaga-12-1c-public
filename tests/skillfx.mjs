@@ -147,7 +147,9 @@ function verifyGpu(casts,pulses){
   gpu.clear();gpu.update(20,camera);assert.equal(gpu.batch.mesh.visible,false)
   gpu.dispose();assert.equal(scene.children.length,0)
  }
- assert.equal(kinds.size,22);assert(!onGpu('heal'))
+ assert.equal(kinds.size,25)
+ // 迷蹤步 shares its kind with 煙霧彈 but keeps the lighter 2D art.
+ for(const skill of ['A0J7','A01I'])assert(!onGpu(visual({skill,preview:true},new Vector3(),new Vector3(),0)))
  console.log('Verified '+kinds.size+' GPU spell families, peak '+most+' particles.')
 }
 
