@@ -6,6 +6,7 @@ import Battle from './battle'
 import {connectStudio} from '../lib/studio'
 import {castMotion} from '../lib/techniques'
 import {newer,unpackRoom,acknowledge,rulesVersion} from '../lib/roomwire'
+import {nextSync} from '../lib/steering'
 import {roomTiming} from '../lib/movement'
 import {training} from '../lib/practice'
 import {createReel,highlights} from '../lib/reel'
@@ -357,12 +358,12 @@ function OnlinePage({practice}){
   if(locked)wait(true)
   const sent=performance.now()/1000,wire=link.current
   if(type==='drive'||type==='move'||type==='hold'){
-   const last=wire.command
-   // Keep a bounded number of requests in flight. Never queue a stop
-   // behind a heartbeat. The next drive always carries the live direction.
-   if(type==='drive'&&last?.type==='drive'&&wire.drives>=2){
-    const same=last.dx*extra.dx+last.dy*extra.dy>.95*Math.hypot(last.dx,last.dy)*Math.hypot(extra.dx,extra.dy)
-    if((same||wire.drives>=3)&&sent-last.at<.48)return
+   // Coalesce only unsent steering. An old turn must never replace a
+   // release, click-to-move, attack order or a new seat's first input.
+   wire.queued=null
+   if(type==='drive'&&wire.command?.type==='drive'&&wire.drives>=2){
+    wire.queued={extra,at:sent}
+    return
    }
    wire.seq=Math.max(wire.seq+1,Date.now()*100)
    extra={...extra,seq:wire.seq}
@@ -371,18 +372,19 @@ function OnlinePage({practice}){
    if(wire.inputs.length>32)wire.inputs.shift()
    if(type==='drive')wire.drives++
   }
+  if(locked||type==='cast')wire.queued=null
   wire.lastSend=sent
   const base=state.current
   const delta=base.game&&base.me&&Number.isFinite(base.now)&&!wire.full&&sent-(wire.lastFull||0)<1.6
   pending.current++
   try{
-   const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...extra,type,key:key.current,wire:2,rules:rulesVersion,knownRev:delta?base.rev:undefined,knownTime:delta?base.now:undefined}),signal:AbortSignal.timeout(8000)})
+   const res=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...extra,type,key:key.current,wire:2,rules:rulesVersion,knownRev:delta?base.rev:undefined,knownTime:delta?base.now:undefined}),signal:AbortSignal.timeout(type==='sync'&&base.link?2600:8000)})
    if(!res.ok)throw Error()
    const msg=await res.json()
    online(true)
    if(msg.unchanged)return
    // Drop obsolete polls before cloning and replaying an entire arena.
-   if(type==='sync'&&!newer(state.current,msg))return
+   if((type==='sync'||extra.seq)&&!msg.error&&!newer(state.current,msg))return
    const s=unpackRoom(base,msg)
    if(!s){wire.full=true;return}
    if(newer(state.current,s)){
@@ -406,27 +408,40 @@ function OnlinePage({practice}){
    if(!state.current.link||state.current.link.received<sent)online(false)
    if(type!=='sync'&&type!=='drive')toast('連線暫時中斷，請再試一次')
   }
-  finally{if(type==='drive')wire.drives--;pending.current--;if(locked)wait(false)}
+  finally{
+   pending.current--;if(locked)wait(false)
+   if(type==='drive'){
+    wire.drives--
+    const turn=wire.queued
+    if(turn&&wire.drives<2){
+     wire.queued=null
+     if(performance.now()/1000-turn.at<.48&&state.current.link&&!state.current.game.winSide)
+      void send('drive',turn.extra)
+    }
+   }
+  }
  }
  useEffect(()=>{
   key.current=sessionStorage.getItem('frost')||crypto.randomUUID()
   sessionStorage.setItem('frost',key.current)
   rename(localStorage.getItem('lastName')||'')
   let stopped=false,id
-  async function poll(){
+  function poll(){
    if(stopped)return
-   const start=performance.now(),wire=link.current
-   const inGame=playing&&!state.current.game?.winSide
-   const since=start-wire.lastSend*1000
-   if((!pending.current&&(!inGame||since>=110))||(inGame&&pending.current<2&&since>480))await send('sync')
-   const s=state.current
-   // Drive responses also carry the latest state. Local simulation keeps
-   // rendering while the network is busy, even on a high-RTT connection.
-   const period=playing&&!s.game?.winSide?150:s.me?(s.game&&!s.game.winSide?950:1500):6000
-   const waitFor=period===150?Math.max(16,period-(performance.now()-start)):period
-   if(!stopped)id=setTimeout(poll,waitFor)
+   const wire=link.current,s=state.current
+   if(playing&&!s.game?.winSide){
+    // Advance the schedule by send time. A slow response can't hold the
+    // next read hostage. Inputs count toward the same two-request budget.
+    const rtt=s.link?.timing.rtt??.15
+    const delay=()=>nextSync(performance.now(),wire.lastSend,pending.current,rtt)
+    if(!delay())void send('sync')
+    id=setTimeout(poll,delay()||100)
+   }else{
+    if(!pending.current)void send('sync')
+    id=setTimeout(poll,s.me?(s.game&&!s.game.winSide?950:1500):6000)
+   }
   }
-  poll();return()=>{stopped=true;clearTimeout(id)}
+  poll();return()=>{stopped=true;clearTimeout(id);link.current.queued=null}
  },[info.me,playing,!!g?.winSide])
  const active=g&&!g.winSide
  const lineups=[0,1].map(t=>active?info.players.filter(p=>p.t===t):[])
