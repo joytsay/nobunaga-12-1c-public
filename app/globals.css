@@ -677,15 +677,13 @@ input::placeholder{color:#97a5b9}
 .skillStrip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skillStrip em{font:bold 12px var(--serif);color:#ffdf81;min-width:24px}
 .skillStrip button[aria-pressed=true]{color:#fff4b2;box-shadow:inset 0 0 0 1px #ffc863}
-.campRoll{display:grid;padding:3px;gap:3px;background:#080605df;--cell:clamp(40px,min(12.6cqw,6.38dvh),64px)}
+.campRoll{display:grid;align-content:start;overflow:auto;overscroll-behavior:contain;max-height:33dvh;padding:3px;gap:3px;background:#080605df;--cell:clamp(40px,min(12.6cqw,6.38dvh),64px)}
 .company{display:grid;grid-template-columns:13% 1fr;gap:3px;--accent:#de8770;--shade:#60211a}
 .company.side1{--accent:#8ebcf1;--shade:#173d68}
 .company.side2{--accent:#ecca80;--shade:#674d1a}
 .company>b{background:linear-gradient(110deg,var(--shade),#0d0b09);color:#fff4cc;display:grid;align-content:center;justify-items:center;font:bold clamp(12px,3.5cqw,17px)/1.3 var(--serif);border-left:2px solid var(--accent)}
 .company small{color:var(--accent);font:600 12px Georgia,var(--serif)}
 .company>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:var(--cell);gap:2px}
-.company.side1>div{grid-template-columns:repeat(5,minmax(0,1fr))}
-.company.side2>div{grid-template-columns:repeat(6,minmax(0,1fr))}
 .company button{display:block;position:relative;background:#120d09;padding:0;overflow:hidden;min-width:0;min-height:0;border:1px solid #846542}
 .company img{height:100%;width:100%;object-fit:cover;object-position:center 35%}
 .company span{position:absolute;bottom:0;inset-inline:0;font:bold clamp(10px,2.82cqw,14px)/1.3 var(--serif);text-shadow:0 1px 2px #000;background:linear-gradient(transparent,#090600e6 32%);padding-top:3px;white-space:nowrap;color:#fff}
@@ -868,8 +866,9 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
  .campBoard .campDeck,.campBoard .campField{container-type:inline-size}
  .campBoard .campTop{grid-column:1/3;font-size:clamp(13px,2.2dvh,18px)}
  .campBoard .campField{grid-column:1;grid-row:2;min-height:0}
- .campBoard .campDeck{grid-column:2;grid-row:2;border-top:0;border-left:5px ridge #70482d;display:flex;flex-direction:column;min-height:0;overflow:auto}
- .campBoard .campRoll{--cell:clamp(30px,min(9.5dvh,calc((46vw - 120px) / 8)),96px)}
+ .campBoard .campDeck{grid-column:2;grid-row:2;border-top:0;border-left:5px ridge #70482d;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ .campBoard .campDeck>*{flex-shrink:0}
+ .campBoard .campRoll{flex:1 1 0;min-height:0;max-height:none;--cell:clamp(30px,min(9.5dvh,calc((46vw - 120px) / 8)),96px)}
  .campBoard .campRoll span{font-size:clamp(9px,calc(var(--cell) * .2),16px)}
  .campBoard .campRoll .company>b{font-size:clamp(11px,2.4dvh,18px)}
  .campBoard .skillStrip button{min-height:clamp(24px,4.6dvh,38px)}

@@ -71,7 +71,7 @@ test('Fixed inputs reproduce the same crossing, early ultimate is gated and unlo
   r.action('p',{type:'buy',i:2}).action('p',{type:'move',x:760,y:522}).tick(34)
   r.action('p',{type:'cast',i:2}).tick()
   assert.match(r.view('p').error,/等級 6/)
-  r.action('p',{type:'cast',i:1}).tick(6)
+  r.action('p',{type:'cast',i:1,x:780,y:522}).tick(25)
   r.action('p',{type:'cast',i:0}).tick(20)
   assert.equal(r.view('p').castMask,3)
   for(let i=0;i<25;i++){

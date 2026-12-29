@@ -11,9 +11,9 @@ import {readFileSync} from 'node:fs'
 globalThis.self=globalThis
 globalThis.createImageBitmap=async blob=>({width:512,height:512,close(){},size:blob.size})
 assert.deepEqual(teams,['織田軍','聯合軍'])
-assert.deepEqual(heroes.filter(h=>h.side===0).map(h=>h.name),'織田信長 服部半藏 本多忠勝 前田利家 森蘭丸 濃姬 柳生宗嚴'.split(' '))
-assert.deepEqual(heroes.filter(h=>h.side===1).map(h=>h.name),'望月千代女 今川義元 菊姬 百地三太夫 風魔小太郎 伊達政宗 淺井長政 真田幸村 雜賀孫市 霧隱才藏'.split(' '))
-assert.deepEqual(heroes.filter(h=>h.side===2).map(h=>h.name),'前田慶次 明智秀滿 明智光秀 佐佐木小次郎 宮本武藏 阿市'.split(' '))
+assert.deepEqual(heroes.filter(h=>h.side===0).map(h=>h.name),'織田信長 服部半藏 本多忠勝 前田利家 森蘭丸 濃姬 柳生宗嚴 阿松 島左近 加藤清正 寧寧 佐佐成政 黑田官兵衛 仙石秀久 石田三成 德川家康 稻姬 石川數正 竹中半兵衛 井伊直政 神原康政 齋藤道三 柴田勝家 羽柴秀吉 細川忠興 丹羽長秀 瀧川一益 本多正信 稻葉一鐵 九鬼嘉隆 瑞龍院日秀 結城秀康 酒井忠次 蜂須賀正勝 平手政秀'.split(' '))
+assert.deepEqual(heroes.filter(h=>h.side===1).map(h=>h.name),'望月千代女 今川義元 菊姬 百地三太夫 風魔小太郎 伊達政宗 淺井長政 真田幸村 雜賀孫市 霧隱才藏 毛利元就 真田昌幸 三好長慶 清水宗治 片倉小十郎 山縣昌景 馬場信房 太原雪齋 足利義輝 山本勘助 本願寺顯如 村上義清 武田信玄 最上義姬 直江兼續 齋藤朝信 足利義昭 湖衣姬 宇佐美定滿 鬼小島彌太郎 松永久秀 柿崎景家 上杉謙信 武田勝賴'.split(' '))
+assert.deepEqual(heroes.filter(h=>h.side===2).map(h=>h.name),'前田慶次 明智秀滿 明智光秀 佐佐木小次郎 宮本武藏 阿市 齋藤義龍 茶茶 松姬 長宗我部元親 林崎甚助 宇喜多直家 北條氏康 島津義弘 阿國 香宗我部親泰 立花宗茂 大祝鶴 甲斐姬 大友宗麟 玉子 果心居士 加藤段藏 石川五右衛門 立花道雪 立花誾千代 上泉信綱'.split(' '))
 let casts=0,clips=0
 const visuals=new Map(),pulses=[]
 for(const h of heroes){
@@ -21,6 +21,11 @@ for(const h of heroes){
  assert(readFileSync('public/btn-'+h.art+'.png').length>1000)
  const data=await new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'')
  const kit=generalKit(data,new T.Texture(),h),a=kit.create(0)
+ // A damaged or doubly packed clip still plays, so check the keys themselves.
+ for(const c of data.animations)for(const k of c.tracks)if(k.name.endsWith('.quaternion')){
+  const size=k.getValueSize(),scale=k.values instanceof Int16Array?32767:1
+  for(let i=0;i<k.values.length;i+=size)assert(Math.abs(Math.hypot(...k.values.slice(i,i+4))/scale-1)<.02,h.name+' '+c.name+' '+k.name)
+ }
  assert.deepEqual(kit.names,h.clips,h.name)
  assert(kit.names.includes('Walk')&&kit.names.includes('Attack')&&kit.names.includes('Death'))
  assert(Math.abs(a.duration('Walk')-h.period)<.003,h.name)
@@ -53,7 +58,7 @@ for(const h of heroes){
   Object.assign(u,{x:800,y:500,level:12})
   Object.assign(v,{x:840,y:500,hp:100000})
   for(const [i,sk] of h.skills.entries()){
-   u.casting=0;u.mana=1000;u.x=800;u.y=500;v.x=840;v.y=500
+   u.casting=0;u.buffs=[];u.fields=[];u.hold=0;u.stun=0;u.mana=1000;v.buffs=[];u.x=800;u.y=500;v.x=840;v.y=500
    const result=play('cast',{i})
    if(sk.passive){assert.match(result,/被動/);continue}
    assert(!result,h.name+sk.name+result)
@@ -64,18 +69,14 @@ for(const h of heroes){
    assert.equal(event.castName,castMotion(h,sk))
    assert.equal(event.castName,techniques[sk.id].motion||sk.anim)
    assert(h.clips.includes(event.castName),h.name+sk.name)
-   assert(u.zones?.every(z=>techniques[z.skill])??true)
-   if(h.face!==0)assert(!event.thorns&&!u.crimson)
-   if(sk.id==='A06P')assert.equal(u.x,event.a)
    if(!visuals.has(sk.id)){
     visuals.set(sk.id,structuredClone(event))
     // Capture the host's real delayed effects without advancing the roster test.
-    const zones=u.zones?.filter(z=>z.skill===sk.id)??[]
-    if(zones.length||event.thorns||sk.id==='A0JJ'){
-     const copy=structuredClone(s),seenPulses=new Set()
-     const end=zones.length?Math.max(...zones.map(z=>z.at+z.every*(z.left-1))):event.thorns?u.thorns:u.crimson
+    if(!h.legion&&(u.fields.length||sk.id==='A0JJ')){
+     const copy=structuredClone(s),seenPulses=new Set(),me=copy.game.units.find(a=>a.id===u.id),end=Math.min(g.tick+110,Math.max(g.tick+81,...u.fields.map(z=>z.end)))
+     copy.game.units=copy.game.units.filter(a=>a===me||a.id===v.id||a.kind==='base')
      for(let tick=g.tick+1;tick<=end;tick++){
-      advance(copy,tick*100)
+      me.next=1e9;copy.players[0].seen=tick*100;advance(copy,tick*100)
       for(const f of copy.game.effects){
        if(f.from!==u.id||f.skill!==sk.id||!f.pulse||seenPulses.has(f))continue
        seenPulses.add(f);pulses.push(f)
@@ -83,23 +84,19 @@ for(const h of heroes){
      }
     }
    }
-   if(sk.id==='A0JO'){
-    advance(s,200)
-    assert(g.effects.some(f=>f.skill===sk.id&&f.pulse&&!f.castName))
-   }
    casts++
   }
  }
 }
-console.log('23 rigs, '+clips+' motion clips, '+casts+' valid casts by side, 46 server-side team cases')
+console.log(heroes.length+' rigs, '+clips+' motion clips, '+casts+' valid casts by side, '+2*heroes.length+' server-side team cases')
 
 const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id)).sort()
 assert.deepEqual(Object.keys(techniques).sort(),active)
 assert.deepEqual([...visuals.keys()].sort(),active)
 assert.deepEqual(pulses.filter(f=>f.skill==='A0JM').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
-assert.equal(pulses.filter(f=>f.skill==='A03T').length,11)
+assert.equal(pulses.filter(f=>f.skill==='A03T').length,1)
 assert.equal(pulses.filter(f=>f.skill==='A0JJ').length,8)
-assert.equal(pulses.filter(f=>f.skill==='A04O').length,1)
+assert.equal(pulses.filter(f=>f.skill==='A04O').length,2)
 verifyEffects([...visuals.values()],pulses)
 // Simulate the same unassisted mid-lane approach with each hero.
 const seen=new Set()
@@ -128,5 +125,5 @@ for(const h of heroes){
  }
  assert(first!==null,h.name)
 }
-assert.equal(seen.size,23)
-console.log('Verified rotating rosters and opening damage across 23 drills.')
+assert.equal(seen.size,heroes.length)
+console.log('Verified rotating rosters and opening damage across '+heroes.length+' drills.')

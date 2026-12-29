@@ -1,6 +1,7 @@
 'use client'
 import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
+import {mods,wears} from '../lib/craft'
 import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats,skillsOpen} from '../lib/heroes'
 import {lanes,shield} from '../lib/arena'
 import {gameVersion} from '../lib/version'
@@ -199,14 +200,15 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  // 傳說對決-style skill circles around the touch attack button: drag to aim, release to cast.
  const wheel=touch&&you.hp>0?{
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
-   const s=skillLevel(you,i),cd=Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
+   const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
    return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
-    disabled:paused||locked||cd>0||you.mana<s.cost,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
+    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});sound('select',.5)}
  }:null
  const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
+ const gain=mods(g,you),power=Math.max(9,Math.round((you.atk+gain.atk)*(1+gain.atkp/100)))
  const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
  const gear=items.map((_,i)=>i).filter(i=>i>2&&you.bag[i])
  return <div ref={root} className={'battle'+(touch&&!err?' mobilePlay':'')}>
@@ -235,7 +237,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  {you.dest&&<div className="destination" style={point(you.dest)}/>}
  {g.units.filter(a=>a.hp>0).map(u=>{
  let hero=u.kind==='hero',mine=u===you,locked=u.kind==='base'&&shield(g,u.t),name=hero?(info.players.find(a=>a.id===u.owner)?.name||heroes[u.hero].name):''
- return <div key={u.id} data-id={u.id} className={'piece '+u.kind+' side'+u.t+(mine?' mine':'')+(u.id===you.focus?' focus':'')+(u.guard>g.tick?' protection':'')} style={point(u)}>
+ return <div key={u.id} data-id={u.id} className={'piece '+u.kind+' side'+u.t+(mine?' mine':'')+(u.id===you.focus?' focus':'')+(u.guard>g.tick||wears(u,'absorb',g.tick)?' protection':'')} style={point(u)}>
  {hero&&<span className="tag">{u.stun>g.tick?'暈眩':name}</span>}
  {locked&&<Shield className="lock"/>}
  <div className="hp"><div style={{width:u.hp/u.max*100+'%'}}/></div>
@@ -262,7 +264,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   <strong className="hpText">{you.hp} / {you.max}</strong>
   <strong className="mpText">{you.mana} / {you.capacity}</strong>
   <div className="rank"><i style={{width:100*you.xp/you.need+'%'}}/>等級 {you.level}</div>
-  <span className="ability"><img src="/power.webp" alt="攻擊"/>{you.atk-9+(you.boost>g.tick?you.bonus||0:0)} - {you.atk+9+(you.boost>g.tick?you.bonus||0:0)}</span>
+  <span className="ability"><img src="/power.webp" alt="攻擊"/>{power-9} - {power+9}</span>
  </div>
  {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
      Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}
@@ -290,7 +292,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   {upgrading?<button className="sigil trainSkill cancelLearn" aria-label="取消學習" title="取消學習（Esc）" onClick={()=>train(false)}><X/></button>
    :<button className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="學習技能" title={'學習技能（O）'+(you.points?'　可用點數 '+you.points:'　升級後獲得點數')} disabled={paused} style={art(3,1)} onClick={()=>{set(false);train(true)}}>{you.points>0&&<b>{you.points}</b>}</button>}
   {h.slots.map(({key,i},n)=>{
-   const s=skillLevel(you,i),cd=Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level
+   const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level
    if(upgrading){
     const lvl=you.ranks[i],max=h.skills[i].cost.length,full=lvl>=max,next=h.skills[i].tips[lvl]||s.tip
     return <button key={s.id} className={'sigil glyph learnGlyph k'+n+(learnable(i)?' canTrain':'')} style={skillArt(s)}
@@ -305,7 +307,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
    return <button className={'sigil glyph k'+n+(s.passive?' passive':'')+(locked?' locked':'')}
     key={s.id} style={skillArt(s)} aria-label={label} aria-keyshortcuts={s.passive?undefined:key}
     title={label+'　'+you.ranks[i]+' 級　'+s.tip+(s.passive?'':'　法力 '+s.cost)}
-    disabled={s.passive||paused||locked||cd>0||!you.hp||you.mana<s.cost}
+    disabled={s.passive||paused||locked||cd>0||!you.hp||you.mana<s.cost&&!again}
     onPointerEnter={e=>{if(!s.passive&&e.pointerType==='mouse')aim(i)}} onPointerLeave={()=>aim(null)}
     onPointerDown={()=>{if(!s.passive)holdSkill(i)}} onPointerUp={()=>{clearHold();aim(null)}}
     onPointerCancel={()=>{clearHold();aim(null)}} onContextMenu={e=>e.preventDefault()}
