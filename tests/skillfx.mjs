@@ -4,6 +4,8 @@ import {effectsKit} from '../lib/actionfx.js'
 import {highlights,createReel} from '../lib/reel.js'
 import {height,sc} from '../lib/valley.js'
 import {visual,drawSkill} from '../lib/skillfx.js'
+import {ultimates,onGpu} from '../lib/ultimates.js'
+import {particleAtlas} from '../lib/particles.js'
 
 const finite=(...values)=>assert(values.every(Number.isFinite),'Non-finite coordinates '+values)
 const unit=x=>assert(x>=0&&x<=1,'Invalid alpha or gradient stop '+x)
@@ -96,8 +98,64 @@ function verifyReel(){
  assert.deepEqual(selected.at(-1),[0,false])
 }
 
+// Run every GPU spell through its whole life in both quality modes. The packed
+// buffer is what reaches the shader, so check that rather than the emitters.
+function verifyGpu(casts,pulses){
+ const atlas=particleAtlas(),{data,width}=atlas.image
+ for(let tile=0;tile<8;tile++){
+  let peak=0,rim=0
+  for(let i=0;i<128;i++)for(let j=0;j<128;j++){
+   const v=data[4*(((tile>>2)*128+j)*width+(tile%4)*128+i)]
+   peak=Math.max(peak,v)
+   // Beams run off the top and bottom on purpose. Side edges must be clear.
+   if(i===0||i===127)rim=Math.max(rim,v)
+  }
+  assert(peak>120,'Empty particle tile '+tile);assert(rim<6,'Tile bleeds into its neighbour '+tile)
+ }
+ atlas.dispose()
+ const camera=new PerspectiveCamera(45,16/9,.08,310),place=(x,y,z)=>new Vector3(x*sc,height(x*sc,z*sc)+y,z*sc)
+ let kinds=new Set(),most=0
+ for(const small of [false,true])for(const preview of [false,true]){
+  const scene=new Scene(),gpu=ultimates(scene,small)
+  assert.equal(scene.children.length,2)
+  for(const event of preview?casts:[...casts,...pulses]){
+   const f=preview?{skill:event.skill,preview:true,radius:32}:event
+   const from=preview?new Vector3(0,1.06,0):place(f.x,1.15,f.y),p=preview?new Vector3(0,.21,0):place(f.a,.18,f.b),q=visual(f,from,p,0)
+   if(!gpu.has(q))continue
+   const name=[f.skill,q.spec.kind,f.remaining??'cast',small].join('/')
+   camera.position.copy(p).add(new Vector3(0,13,12));camera.lookAt(p)
+   gpu.add(q);kinds.add(q.spec.kind)
+   let drawn=0
+   for(const t of [0,.03,.1,.2,.35,.5,.7,.9,.999]){
+    gpu.update(t*q.duration,camera)
+    const {count,packed,capacity}=gpu.batch
+    assert(count<capacity,'Particle budget exceeded '+name);most=Math.max(most,count)
+    if(count||gpu.crystals.count)drawn++
+    for(let i=0;i<count*17;i++)if(!Number.isFinite(packed[i]))assert.fail('Non-finite particle '+name)
+    for(let i=0;i<count;i++)assert(packed[i*17+10]>0&&packed[i*17+12]<8&&packed[i*17+14]>=0&&packed[i*17+14]<=1,name)
+   }
+   assert(drawn>=5,'Blank animation '+name)
+   gpu.update(q.duration+3,camera)
+   assert.equal(gpu.batch.count+gpu.crystals.count,0,'Particles outlive '+name)
+  }
+  // A full meteor barrage over a crimson vortex must stay within the budget.
+  const barrage=pulses.filter(f=>f.skill==='A0JM'||f.skill==='A0JJ').map(f=>visual(f,place(f.x,1.15,f.y),place(f.a,.18,f.b),(f.end-pulses.find(x=>x.skill===f.skill).end)/10))
+  if(!preview){
+   for(const q of barrage)gpu.add(q)
+   for(let now=0;now<10;now+=.1){gpu.update(now,camera);assert(gpu.batch.count<=gpu.batch.capacity);most=Math.max(most,gpu.batch.count)}
+  }
+  gpu.clear();gpu.update(20,camera);assert.equal(gpu.batch.mesh.visible,false)
+  gpu.dispose();assert.equal(scene.children.length,0)
+ }
+ assert.equal(kinds.size,25)
+ // 迷蹤步 shares its kind with 煙霧彈 but keeps the lighter 2D art.
+ for(const skill of ['A0J7','A01I'])assert(!onGpu(visual({skill,preview:true},new Vector3(),new Vector3(),0)))
+ console.log('Verified '+kinds.size+' GPU spell families, peak '+most+' particles.')
+}
+
 export function verifyEffects(casts,pulses){
  verifyReel()
+ verifyGpu(casts,pulses)
  const ctx=overlay(),position=(x,y,z)=>new Vector3(x*sc,height(x*sc,z*sc)+y,z*sc)
  let frames=0
  const views=[[390,844,true,false],[1280,720,false,true],[440,360,true,false,true]]
