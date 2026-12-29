@@ -984,3 +984,31 @@ button.status:hover{color:#fff3cf}
 .combatReel h2{font-size:1.3rem;line-height:1.3;letter-spacing:.08em}
 @media(max-width:565px){.combatReel section{flex-direction:column;gap:8px}.combatReel section>div{width:100%}.combatReel section img{width:45px;height:45px}}
 @media(max-height:500px){.combatReel section{bottom:max(6px,env(safe-area-inset-bottom));padding:5px 9px;gap:14px}.combatReel section img{width:42px;height:42px}.combatReel h2{font-size:1.11rem}}
+
+/* Six real item slots and the merchants' shelves. */
+.orderGrid .pocket.passive{cursor:default}
+.orderGrid .pocket.spent{filter:brightness(.55)}
+.orderGrid .pocket.aiming{outline:2px solid #5fff18}
+.battle .store{width:min(430px,95%);display:flex;flex-direction:column;overflow:hidden}
+.store .purse{margin-left:auto;margin-right:10px;color:var(--gold);font-size:15px}
+.store .ownRow{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:6px 0}
+.store .ownRow>*{min-height:52px;padding:2px;background:#0b0a08;border:1px solid #4a3826;color:#e9d9ae;display:flex;flex-direction:column;align-items:center;gap:2px}
+.store .ownRow small{font-size:11px;line-height:1}
+.store .pocket{width:36px;height:36px;min-width:36px;flex:none}
+.store .shelfRow{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.store .shelfRow button{padding:6px 8px;font-size:13px;line-height:1;background:#1a1510;border:1px solid #59422c;color:#d9c79b}
+.store .shelfRow button[aria-selected=true]{background:#5a1d14;color:#ffe9b0;border-color:#c19332}
+.store .shelf{overflow:auto;min-height:0;flex:1;overscroll-behavior:contain;touch-action:pan-y}
+.battle .store .item{align-items:stretch;gap:6px;padding:6px 0}
+.store .item.out .pocket{filter:brightness(.6)}
+.store .itemInfo{flex:1;min-width:0;display:flex;gap:8px;align-items:flex-start;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit}
+.store .itemInfo span{min-width:0}
+.store .itemInfo small:first-of-type{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.store .itemInfo[aria-expanded=true] small:first-of-type{display:block}
+.store .itemInfo .dim{color:#9fc3e6}
+.store .parts em{font-style:normal;display:inline-block;margin:2px 4px 0 0;padding:1px 5px;border:1px solid #59422c;color:#cdb98a}
+.store .parts em.got{border-color:#5fae3a;color:#a8f07e}
+.store .buyItem{width:76px;flex:none;background:#1a1510;border:1px solid #c19332;color:var(--gold);padding:4px 2px}
+.store .buyItem:disabled{border-color:#4a3826;opacity:.75}
+.store .buyItem small{font-size:11px;color:#e0a08a}
+.orderGrid button,.store button,.store .pocket{transition:none}

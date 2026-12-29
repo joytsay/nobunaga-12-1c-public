@@ -10,7 +10,7 @@ const step=n=>{for(let i=0;i<n;i++)s=t.step(100)||s}
 const me=()=>s.game.units.find(u=>u.owner===s.me)
 const crew=()=>s.game.units.filter(a=>a.summoner===me().id&&a.hp>0)
 const gap=()=>Math.max(...crew().map(a=>Math.hypot(a.x-me().x,a.y-me().y)))
-step(3);t.send('cast',{i:1});step(3)
+step(3);t.send('learn',{i:1});t.send('cast',{i:1});step(3)
 assert.equal(crew().length,2)
 assert(crew().every(a=>a.gun))
 t.send('move',{x:1250,y:180});step(45)

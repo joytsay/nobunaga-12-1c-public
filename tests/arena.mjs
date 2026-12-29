@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {action,advance,view,shield,migrateRoom,lanes} from '../lib/arena.js'
+import {itemNo} from '../lib/gear.js'
 import {heroes,canJoin} from '../lib/heroes.js'
 assert.equal(heroes.length,96)
 assert.equal(new Set(heroes.map(h=>h.face)).size,96)
@@ -8,7 +9,7 @@ function doIt(n,type,params={}){return action(s,'id'+n,{type,...params},now)}
 for(let i=0;i<10;i++)assert(!doIt(i,'login',{name:'甲'+i}))
 assert(doIt(10,'login',{name:'甲10'}))
 assert(!doIt(0,'join',{t:0,hero:0}))
-assert(!doIt(0,'buy',{i:0}))
+assert(!doIt(0,'buy',{i:itemNo['烤乳豬']}))
 advance(s,now+=5000)
 let a=s.game.units.find(u=>u.owner)
 assert.equal(a.coins,470)

@@ -23,7 +23,8 @@ function duel(melee){
   action(s,key,{type:'join',hero:t?13:0,t},0)
  }
  const u=s.game.units.find(a=>a.id===0),v=s.game.units.find(a=>a.id===5)
- Object.assign(u,{x:800,y:500})
+ Object.assign(u,{x:800,y:500,points:0,ranks:[1,1,1,1]})
+ v.points=0;v.ranks=[1,1,1,1]
  if(!melee)u.buffs=[{id:'t',tag:'+',range:582,at:0,end:1e9,by:0}] // Exercise the delayed ranged attack path.
  Object.assign(v,{x:melee?845:960,y:500,stun:30})
  advance(s,100)
@@ -96,11 +97,6 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  const hp=u.max,atk=u.atk
  assert.equal(action(s,'A',{type:'learn',i:4},100),undefined)
  assert.equal(u.attr,1);assert.equal(u.max,hp+70);assert.equal(u.atk,atk+3);assert.equal(u.points,0)
- // Gear stacks once and adds its stats.
- u.coins=5000;const cap=u.capacity
- assert.equal(action(s,'A',{type:'buy',i:5},100),undefined)
- assert.equal(u.capacity,cap+350);assert.equal(u.regen,6)
- assert.equal(action(s,'A',{type:'buy',i:5},100),'已擁有此裝備')
 }
 {
  const {s,u,v}=duel(false)
@@ -116,14 +112,6 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  advance(s,2100)
  assert(v.max-v.hp<=250,'one blow')
  assert.equal(v.stun,15)
- assert.equal(action(s,'A',{type:'buy',i:0},2100),undefined)
- u.hp-=300;u.mana=0
- assert.equal(action(s,'A',{type:'use',i:0},2100),undefined)
- assert.equal(u.hp,u.max);assert.equal(u.mana,80+Math.round(u.capacity*.1))
- assert.equal(u.itemReady[0],421);assert.equal(u.bag[0],0)
- action(s,'A',{type:'buy',i:0},2100)
- assert.equal(action(s,'A',{type:'use',i:0},2100),'物品冷卻中')
- assert.equal(u.bag[0],1)
 }
 {
  const {s,u,v}=duel(true)

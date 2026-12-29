@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {simulateRoom,test} from '../src/ohmygame/testing.js'
 import rules,{makeRules} from './rules.js'
+import {itemNo} from '../lib/gear.js'
 import {heroes,canJoin} from '../lib/heroes.js'
 
 const ids=Array.from({length:10},(_,i)=>'seat-'+i)
@@ -24,19 +25,19 @@ test('Two guests move together, inputs expire and actions cannot spend negative 
  r.tick(15)
  const atRest=x('a')
  r.tick(4);assert.equal(atRest,x('a'))
- r.action('a',{type:'buy',i:2}).tick()
- assert.equal(self(r,'a').bag[2],1)
- r.action('a',{type:'buy',i:1}).tick()
+ r.action('a',{type:'buy',i:itemNo['清酒']}).tick()
+ assert.equal(self(r,'a').bag[0].n,2)
+ r.action('a',{type:'buy',i:itemNo['打刀']}).tick()
  assert.equal(r.view('a').error,'金錢不足')
  assert.equal(r.view('b').error,undefined)
- assert.equal(self(r,'a').bag[2],1)
+ assert.equal(self(r,'a').bag[0].n,2)
  assert.throws(()=>r.action('a',{type:'buy',i:-1}))
  assert.throws(()=>r.input('a',{type:'drive',dx:Infinity,dy:0}))
  assert.throws(()=>r.action('a',{type:'login'}))
 })
 test('Hot join inherits earnings, leave shrinks the roster, replacement has a new identity',()=>{
  const r=simulateRoom(rules,{players:['a'],dropIn:true}).tick(40)
- r.action('a',{type:'buy',i:0}).tick()
+ r.action('a',{type:'buy',i:itemNo['烤乳豬']}).tick()
  r.join('b')
  assert.equal(self(r,'a').earned,self(r,'b').coins)
  const before=self(r,'b')
@@ -68,12 +69,14 @@ test('Map factions are enforced for every hero, including both ports',()=>{
 test('Fixed inputs reproduce the same crossing, early ultimate is gated and unlocks at level six',()=>{
  const run=()=>{
   const r=simulateRoom(rules,{players:['p']}).start()
-  r.action('p',{type:'buy',i:2}).action('p',{type:'move',x:760,y:522}).tick(34)
+  r.action('p',{type:'buy',i:itemNo['清酒']}).action('p',{type:'move',x:760,y:522}).tick(34)
   r.action('p',{type:'cast',i:2}).tick()
   assert.match(r.view('p').error,/等級 6/)
+  r.action('p',{type:'learn',i:1}).tick()
   r.action('p',{type:'cast',i:1,x:780,y:522}).tick(25)
-  r.action('p',{type:'cast',i:0}).tick(20)
-  assert.equal(r.view('p').castMask,3)
+  r.action('p',{type:'cast',i:0}).tick()
+  assert.match(r.view('p').error,/尚未學習/)
+  assert.equal(r.view('p').castMask,2)
   for(let i=0;i<25;i++){
    const p=self(r,'p')
    if(p.level>=6&&p.hp&&p.stun<r.view('p').game.tick&&p.mana>=200)break
@@ -81,8 +84,9 @@ test('Fixed inputs reproduce the same crossing, early ultimate is gated and unlo
    r.tick(100)
   }
   assert(self(r,'p').level>=6)
+  r.action('p',{type:'learn',i:2}).tick()
   r.action('p',{type:'cast',i:2}).tick(5)
-  assert.equal(r.view('p').castMask,7)
+  assert.equal(r.view('p').castMask,6)
   return r.view('p')
  }
  assert.deepEqual(run(),run())

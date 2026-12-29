@@ -25,10 +25,10 @@ const shot=scope.__OHMYGAME_PLAYTEST__.snapshot
 assert.equal(shot().heroes.length,2)
 assert.equal(shot().heroes.filter(h=>h.ai).length,1)
 assert.equal(shot().self.coins,500)
-const copy=shot();copy.self.bag[1]=4;copy.score[1]=10
-assert.equal(shot().self.bag[1],0);assert.equal(shot().score[1],0)
+const copy=shot();copy.self.bag[1]={item:'x'};copy.score[1]=10
+assert.equal(shot().self.bag[1],null);assert.equal(shot().score[1],0)
 assert(!JSON.stringify(shot()).includes('unit1'))
-{const u=lab.read().game.units.find(u=>u.owner);lab.send('cast',{i:1,x:u.x+20,y:u.y})}
+{const u=lab.read().game.units.find(u=>u.owner);lab.send('learn',{i:1});lab.send('cast',{i:1,x:u.x+20,y:u.y})}
 assert.equal(lab.step(100,0),undefined)
 assert.equal(lab.step(100,.5),undefined)
 world.info=lab.step(100,.5)

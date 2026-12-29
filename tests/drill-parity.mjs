@@ -1,3 +1,4 @@
+import {itemNo} from '../lib/gear.js'
 import {simulateRoom} from '../src/ohmygame/testing.js'
 import {makeRules} from '../server/rules.js'
 import {training} from '../lib/practice.js'
@@ -13,7 +14,7 @@ for(const t of [0,1]){
  compare(lab.read())
  const prev=lab.read()
  for(let i=0;i<160;i++){
-  const command=i%25===0?{type:'cast',i:1}:i===3?{type:'buy',i:0}:i===9?{type:'hold'}:i%3===0?{type:'drive',dx:t?-1:1,dy:t?.4:-.4}:null
+  const command=i%25===0?{type:'cast',i:1}:i===3?{type:'buy',i:itemNo['烤乳豬']}:i===9?{type:'hold'}:i%3===0?{type:'drive',dx:t?-1:1,dy:t?.4:-.4}:null
   if(command){
    lab.send(command.type,command)
    sim.action('local',command)

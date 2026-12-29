@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {relics} from '../lib/gear.js'
 import {heroes,canJoin,teams,skillLevel} from '../lib/heroes.js'
 import {generalKit} from '../lib/nobunaga.js'
 import {action,advance} from '../lib/arena.js'
@@ -55,7 +56,7 @@ for(const h of heroes){
   if(!canJoin(h.face,t)){assert(msg&&!s.game);continue}
   assert(!msg)
   const g=s.game,u=g.units.find(v=>v.owner),v=g.units.find(v=>v.t!==t&&v.kind==='hero')
-  Object.assign(u,{x:800,y:500,level:12})
+  Object.assign(u,{x:800,y:500,level:12,ranks:[1,1,1,1]})
   Object.assign(v,{x:840,y:500,hp:100000})
   for(const [i,sk] of h.skills.entries()){
    u.casting=0;u.buffs=[];u.fields=[];u.hold=0;u.stun=0;u.mana=1000;v.buffs=[];u.x=800;u.y=500;v.x=840;v.y=500
@@ -91,7 +92,7 @@ for(const h of heroes){
 console.log(heroes.length+' rigs, '+clips+' motion clips, '+casts+' valid casts by side, '+2*heroes.length+' server-side team cases')
 
 const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id)).sort()
-assert.deepEqual(Object.keys(techniques).sort(),active)
+assert.deepEqual(Object.keys(techniques).filter(k=>!relics[k]).sort(),active)
 assert.deepEqual([...visuals.keys()].sort(),active)
 assert.deepEqual(pulses.filter(f=>f.skill==='qg01T').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
 assert.equal(pulses.filter(f=>f.skill==='qh09T').length,5)
