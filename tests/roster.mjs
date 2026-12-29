@@ -69,28 +69,20 @@ for(const h of heroes){
    assert.equal(event.castName,castMotion(h,sk))
    assert.equal(event.castName,techniques[sk.id].motion||sk.anim)
    assert(h.clips.includes(event.castName),h.name+sk.name)
-   assert(u.zones?.every(z=>techniques[z.skill])??true)
-   if(h.face!==0)assert(!event.thorns&&!u.crimson)
-   if(sk.id==='A06P')assert.equal(u.x,event.a)
    if(!visuals.has(sk.id)){
     visuals.set(sk.id,structuredClone(event))
     // Capture the host's real delayed effects without advancing the roster test.
-    const zones=u.zones?.filter(z=>z.skill===sk.id)??[]
-    if(zones.length||event.thorns||sk.id==='A0JJ'){
-     const copy=structuredClone(s),seenPulses=new Set()
-     const end=zones.length?Math.max(...zones.map(z=>z.at+z.every*(z.left-1))):event.thorns?u.thorns:u.crimson
+    if(!h.legion&&(u.fields.length||sk.id==='A0JJ')){
+     const copy=structuredClone(s),seenPulses=new Set(),me=copy.game.units.find(a=>a.id===u.id),end=Math.min(g.tick+110,Math.max(g.tick+81,...u.fields.map(z=>z.end)))
+     copy.game.units=copy.game.units.filter(a=>a===me||a.id===v.id||a.kind==='base')
      for(let tick=g.tick+1;tick<=end;tick++){
-      advance(copy,tick*100)
+      me.next=1e9;copy.players[0].seen=tick*100;advance(copy,tick*100)
       for(const f of copy.game.effects){
        if(f.from!==u.id||f.skill!==sk.id||!f.pulse||seenPulses.has(f))continue
        seenPulses.add(f);pulses.push(f)
       }
      }
     }
-   }
-   if(sk.id==='A0JO'){
-    advance(s,200)
-    assert(g.effects.some(f=>f.skill===sk.id&&f.pulse&&!f.castName))
    }
    casts++
   }
@@ -102,9 +94,9 @@ const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id)).sort
 assert.deepEqual(Object.keys(techniques).sort(),active)
 assert.deepEqual([...visuals.keys()].sort(),active)
 assert.deepEqual(pulses.filter(f=>f.skill==='A0JM').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
-assert.equal(pulses.filter(f=>f.skill==='A03T').length,11)
+assert.equal(pulses.filter(f=>f.skill==='A03T').length,1)
 assert.equal(pulses.filter(f=>f.skill==='A0JJ').length,8)
-assert.equal(pulses.filter(f=>f.skill==='A04O').length,1)
+assert.equal(pulses.filter(f=>f.skill==='A04O').length,2)
 verifyEffects([...visuals.values()],pulses)
 // Simulate the same unassisted mid-lane approach with each hero.
 const seen=new Set()

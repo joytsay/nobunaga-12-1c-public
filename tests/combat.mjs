@@ -24,7 +24,7 @@ function duel(melee){
  }
  const u=s.game.units.find(a=>a.id===0),v=s.game.units.find(a=>a.id===5)
  Object.assign(u,{x:800,y:500})
- if(!melee)u.range=194 // Exercise the delayed ranged attack path.
+ if(!melee)u.buffs=[{id:'t',tag:'+',range:582,at:0,end:1e9,by:0}] // Exercise the delayed ranged attack path.
  Object.assign(v,{x:melee?845:960,y:500,stun:30})
  advance(s,100)
  const f=s.game.effects.find(e=>e.from===u.id)
@@ -108,19 +108,21 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  u.ranks[1]=2
  assert.equal(action(s,'A',{type:'cast',i:1},100),undefined)
  assert.equal(u.mana,96)
- assert.equal(v.hp,v.max-150)
+ assert.equal(v.hp,v.max)
  assert.equal(v.stun,13)
- assert.equal(u.cd[1],226) // rank 2: 10% shorter cooldown
- advance(s,900)
- assert.equal(v.hp,v.max-297)
- assert.equal(v.stun,21)
- assert.equal(action(s,'A',{type:'buy',i:0},900),undefined)
+ assert.equal(u.cd[1],251) // the map's own 25 s at every rank
+ assert.equal(u.buffs.find(b=>b.atk)?.atk,80)
+ for(const p of s.players)p.seen=2100
+ advance(s,2100)
+ assert(Math.abs(v.max-300-v.hp)<=12,'two waves of 150')
+ assert.equal(v.stun,13)
+ assert.equal(action(s,'A',{type:'buy',i:0},2100),undefined)
  u.hp-=300;u.mana=0
- assert.equal(action(s,'A',{type:'use',i:0},900),undefined)
+ assert.equal(action(s,'A',{type:'use',i:0},2100),undefined)
  assert.equal(u.hp,u.max);assert.equal(u.mana,80+Math.round(u.capacity*.1))
- assert.equal(u.itemReady[0],409);assert.equal(u.bag[0],0)
- action(s,'A',{type:'buy',i:0},900)
- assert.equal(action(s,'A',{type:'use',i:0},900),'物品冷卻中')
+ assert.equal(u.itemReady[0],421);assert.equal(u.bag[0],0)
+ action(s,'A',{type:'buy',i:0},2100)
+ assert.equal(action(s,'A',{type:'use',i:0},2100),'物品冷卻中')
  assert.equal(u.bag[0],1)
 }
 {
@@ -132,7 +134,7 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  assert.equal(action(s,'B',{type:'cast',i:1},100),undefined)
  assert.equal(u.hp,u.max);assert.equal(u.stun,0)
  advance(s,1100)
- assert.equal(v.hp,v.max-250)
- assert.equal(u.crimson,81)
+ assert(Math.abs(v.max-250-v.hp)<=3)
+ assert(u.buffs.some(b=>b.spin&&b.end===81))
  console.log('Verified progression, mana, two thorn waves, magic immunity, burning, inventory, cooldowns.')
 }

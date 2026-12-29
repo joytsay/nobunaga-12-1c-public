@@ -1,6 +1,7 @@
 'use client'
 import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
+import {mods,wears} from '../lib/craft'
 import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats,skillsOpen} from '../lib/heroes'
 import {lanes,shield} from '../lib/arena'
 import {gameVersion} from '../lib/version'
@@ -207,6 +208,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});sound('select',.5)}
  }:null
  const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
+ const gain=mods(g,you),power=Math.max(9,Math.round((you.atk+gain.atk)*(1+gain.atkp/100)))
  const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
  const gear=items.map((_,i)=>i).filter(i=>i>2&&you.bag[i])
  return <div ref={root} className={'battle'+(touch&&!err?' mobilePlay':'')}>
@@ -235,7 +237,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  {you.dest&&<div className="destination" style={point(you.dest)}/>}
  {g.units.filter(a=>a.hp>0).map(u=>{
  let hero=u.kind==='hero',mine=u===you,locked=u.kind==='base'&&shield(g,u.t),name=hero?(info.players.find(a=>a.id===u.owner)?.name||heroes[u.hero].name):''
- return <div key={u.id} data-id={u.id} className={'piece '+u.kind+' side'+u.t+(mine?' mine':'')+(u.id===you.focus?' focus':'')+(u.guard>g.tick?' protection':'')} style={point(u)}>
+ return <div key={u.id} data-id={u.id} className={'piece '+u.kind+' side'+u.t+(mine?' mine':'')+(u.id===you.focus?' focus':'')+(u.guard>g.tick||wears(u,'absorb',g.tick)?' protection':'')} style={point(u)}>
  {hero&&<span className="tag">{u.stun>g.tick?'暈眩':name}</span>}
  {locked&&<Shield className="lock"/>}
  <div className="hp"><div style={{width:u.hp/u.max*100+'%'}}/></div>
@@ -262,7 +264,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   <strong className="hpText">{you.hp} / {you.max}</strong>
   <strong className="mpText">{you.mana} / {you.capacity}</strong>
   <div className="rank"><i style={{width:100*you.xp/you.need+'%'}}/>等級 {you.level}</div>
-  <span className="ability"><img src="/power.webp" alt="攻擊"/>{you.atk-9+(you.boost>g.tick?you.bonus||0:0)} - {you.atk+9+(you.boost>g.tick?you.bonus||0:0)}</span>
+  <span className="ability"><img src="/power.webp" alt="攻擊"/>{power-9} - {power+9}</span>
  </div>
  {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
      Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}

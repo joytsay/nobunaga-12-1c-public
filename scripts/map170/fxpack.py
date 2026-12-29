@@ -1,36 +1,54 @@
-"""Pack the original spell effects used by the P17 skills: public/warfx.json (emitters, ribbons, glow meshes, motion) and public/warfx.webp (atlas).
+"""Pack the original spell effects of every active skill: public/warfx.json (emitters, ribbons, glow meshes, motion) and public/warfx.webp (atlas).
 
-Run from the same working folder as gen.py, after it. Needs the extracted Warcraft III files (see stock.py)."""
-import sys,os,re,json,struct,collections,glob
+Run from the same working folder as gen.py, after it. map17/ holds the P17.0C2 map, map121/ the 12.1c one, laid out alike.
+Needs the extracted Warcraft III files (see stock.py)."""
+import sys,os,re,json,struct,collections,glob,tempfile
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
 from slk import *;import stock,mdx,blp
 from convert import ev
 G=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'../..'))+'/'
-HZ=20;M=stock.Files()
+HZ=20
 # ---- which models does a skill show, and where ----
-fn={}
-for f in sorted(glob.glob('map17/files/Units_*Func.txt'))+sorted(glob.glob('map17/files/Units_*Strings.txt')):
-    for k,v in ini(f).items():fn.setdefault(k,{}).update({a.lower():b for a,b in v.items()})
-ad=slk('map17/files/Units_AbilityData.slk');uu=slk('map17/files/Units_UnitUI.slk');ua=slk('map17/files/Units_UnitAbilities.slk')
-J=open('map17/files/war3map.j',encoding='utf8',errors='replace').read().split('\nendfunction')
-P=json.loads('['+open(G+'lib/map170.js').read().split('[\n',1)[1].rsplit('\n]',1)[0]+']')
+class Map:
+    """One map: its tables, its script and its imported files."""
+    def __init__(s,d,mark,heroes):
+        s.dir=d;s.mark=mark;s.files=stock.Files(d+'/map.bin');s.fn={};F=d+'/files/'
+        # The map lists only what it changed. Untouched buffs and effects keep the game's own art.
+        for r in 'Common Human Orc Undead NightElf Neutral Item Campaign'.split():
+            b=s.files.read('Units\\%sAbilityFunc.txt'%r)
+            if b:
+                with tempfile.NamedTemporaryFile(suffix='.txt') as t:
+                    t.write(b);t.flush()
+                    for k,v in ini(t.name).items():
+                        if k[:1] in 'BX':s.fn.setdefault(k,{}).update({a.lower():b for a,b in v.items()})
+        for f in sorted(glob.glob(F+'Units_*Func.txt'))+sorted(glob.glob(F+'Units_*Strings.txt')):
+            for k,v in ini(f).items():s.fn.setdefault(k,{}).update({a.lower():b for a,b in v.items()})
+        s.ad=slk(F+'Units_AbilityData.slk');s.uu=slk(F+'Units_UnitUI.slk');s.ua=slk(F+'Units_UnitAbilities.slk')
+        s.src=open(F+'war3map.j',encoding='utf8',errors='replace').read().replace('\r','');s.J=s.src.split('\nendfunction')
+        s.P=json.loads('['+open(G+heroes).read().split('[\n',1)[1].rsplit('\n]',1)[0].rstrip(',')+']')
+    # The same path may hold different art in the two maps.
+    def name(s,x):return s.mark+x if s.mark and s.files.map.read(x) else x
 hx=lambda s:'0x'+s.encode().hex().upper();un=lambda h:bytes.fromhex(h[2:]).decode('latin1')
-SKIP=re.compile(r'(^|\\)(no|ni|dummy|none|spawn|)\.mdx$|\\hero|^units\\(creeps|orc|other\\dranai)|^buildings|^doodads\\(ruins|cinematic\\shim)|cavalry\.mdx|headhunterweapons|blood\\|\\humanblood|critterblood|orcblood|undeadblood',re.I)
+SKIP=re.compile(r'(^|\\)(no|ni|dummy|none|spawn|)\.mdx$|\\hero(?!\d\d(missile|explode))|^units\\(creeps|orc|other\\dranai)|^buildings|^doodads\\(ruins|cinematic\\shim)|cavalry\.mdx|headhunterweapons|blood\\|\\humanblood|critterblood|orcblood|undeadblood',re.I)
 norm=lambda x:re.sub(r'(\.md[lx])?$','.mdx',x.strip().strip('"').replace('\\\\','\\'),count=1,flags=re.I).lower()
 # Attachment points as heights: feet, chest or hands, above the head.
 lift=lambda s:2 if 'overhead' in s.lower() or 'head' in s.lower() else 1 if re.search('chest|hand|weapon|mount',s,re.I) else 0
-def arts(k,buff=True):
-    o=[];e=fn.get(k,{})
+def arts(S,k,buff=True):
+    o=[];e=S.fn.get(k,{})
     for a,r in(('casterart','c'),('missileart','m'),('effectart','p'),('areaeffectart','p'),('targetart','t'),('specialart','t')):
         at=e.get({'c':'casterattach','t':'targetattach'}.get(r,'-'),'')
         o+=[(r,norm(x),lift(at)) for x in e.get(a,'').split(',') if re.search(r'\.md[lx]"?$',x.strip(),re.I)]
     if buff:
-        for b in ad.get(k,{}).get('BuffID1','').split(','):o+=[('t' if r!='p' else 'p',x,l) for r,x,l in arts(b,False)]
+        d=S.ad.get(k,{})
+        for b in d.get('EfctID1','').split(','):o+=[('p',x,l) for r,x,l in arts(S,b,False)]
+        if buff is True and d.get('DataA1','') in S.ad and d['DataA1']!=k:o+=arts(S,d['DataA1'],2)
+        for b in S.ad.get(k,{}).get('BuffID1','').split(','):o+=[('t' if r!='p' else 'p',x,l) for r,x,l in arts(S,b,False)]
     return o
-def deep(k):
-    o=arts(k);body='\n'.join(b for b in J if hx(k) in b and '0x' in b);names=set(re.findall(r'function (\w+)',body))
+def deep(S,k):
+    ad,uu,ua,fn,J=S.ad,S.uu,S.ua,S.fn,S.J
+    o=arts(S,k);body='\n'.join(b for b in J if hx(k) in b and '0x' in b);names=set(re.findall(r'function (\w+)',body))
     body+='\n'.join(b for b in J if names and re.search(r'function (%s) takes'%'|'.join(names),b))
     for f,x,at,w in re.findall(r'AddSpecialEffect(Target|Loc|)\("([^"]+\.md[lx])",([^,)]+)(?:,"([^"]*)")?',body):o.append(('p' if f!='Target' else 'c' if re.search('cas|GetTriggerUnit',at,re.I) else 't',norm(x),lift(w)))
     for u in dict.fromkeys(re.findall(r'CreateUnit\([^\n]*?(0x[0-9A-F]{8})',body)):
@@ -38,14 +56,53 @@ def deep(k):
         if f and f!='_':o.append(('p',norm(f),0))
         m=fn.get(n,{}).get('missileart','')
         if m:o.append(('m',norm(m.split(',')[0]),1))
-        for q in ua.get(n,{}).get('abilList','').split(','):o+=arts(q)
+        for q in ua.get(n,{}).get('abilList','').split(','):o+=arts(S,q)
     for q in dict.fromkeys(re.findall(r'0x4[0-9A-F]{7}',body)):
-        if un(q) in ad and un(q)!=k:o+=arts(un(q))
+        if un(q) in ad and un(q)!=k:o+=arts(S,un(q))
+    return tidy(S,o)
+def tidy(S,o):
     out=[];seen=set()
     for r,x,l in o:
-        if x in seen or SKIP.search(x) or not M.read(x):continue
-        seen.add(x);out.append((r,x,l))
+        if x in seen or SKIP.search(x) or not S.files.read(x):continue
+        seen.add(x);out.append((r,S.name(x),l))
     return out[:6]
+# The 12.1c script names abilities 'A05G' and keeps conditions, actions and
+# follow-ups in separate functions, so walk its triggers.
+def triggers(S):
+    S.F={m[1]:m[2] for m in re.finditer(r'^function (\w+) takes([\s\S]*?)^endfunction',S.src,re.M)};S.T={}
+    for b in S.F.values():
+        for t,f in re.findall(r'TriggerAddCondition\((\w+),Condition\(function (\w+)\)\)',b):S.T.setdefault(t,([],[]))[0].append(f)
+        for t,f in re.findall(r'TriggerAddAction\((\w+),function (\w+)\)',b):S.T.setdefault(t,([],[]))[1].append(f)
+def deep121(S,k):
+    F,T=S.F,S.T;seen=[];units=[u for u in S.ad.get(k,{}).get('UnitID1','').split(',') if u in S.uu and S.ad[k]['code']!='AOsf'];ids=[k]+units;done=set();o=arts(S,k)
+    while ids:
+        q="'%s'"%ids.pop(0)
+        if q in done:continue
+        done.add(q);todo=[f for c,a in T.values() if any(q in F.get(x,'') for x in c) for f in a]
+        while todo:
+            n=todo.pop(0)
+            if n in seen or n not in F:continue
+            seen.append(n);b=F[n];todo+=re.findall(r'function (\w+)\)',b)+[x for x in re.findall(r'\b(\w{3})\(',b) if x in F]
+            for g in re.findall(r'(?:EnableTrigger|TriggerExecute)\((\w+)\)',b):todo+=T.get(g,([],[]))[1]
+            for u in re.findall(r"Create(?:NUnitsAtLoc\w*|Unit)\([^\n]*?'(\w{4})'",b):
+                if u not in units:units.append(u);ids.append(u)
+    body='\n'.join(F[n] for n in seen)
+    for at,w,x in re.findall(r'AddSpecialEffectTargetUnitBJ\("([^"]*)",(.+?),"([^"]+\.md[lx])"\)',body):o.append(('c' if 'GetTriggerUnit' in w else 't',norm(x),lift(at)))
+    for x in re.findall(r'AddSpecialEffectLocBJ\([^\n]*"([^"]+\.md[lx])"\)',body):o.append(('p',norm(x),0))
+    for n in units:
+        f=S.uu.get(n,{}).get('file','')
+        # A helper unit repeats its art wherever it stands, even if the cast shows it once too.
+        if f and f!='_':o=[q for q in o if q[1]!=norm(f)]+[('p',norm(f),0)]
+        m=S.fn.get(n,{}).get('missileart','')
+        if m:o.append(('m',norm(m.split(',')[0]),1))
+        for q in S.ua.get(n,{}).get('abilList','').split(','):o+=arts(S,q)
+    # Magazines and other props that only carry the spell.
+    o=[a for a in o if 'barrelsunit' not in a[1] and 'fragdriller' not in a[1]]
+    for q in dict.fromkeys(re.findall(r"'([AS]\w{3})'",body)):
+        if q in S.ad and q!=k:o+=arts(S,q)
+    return tidy(S,o)
+# Innate skills share the button of a passive (see lib/moves121.js).
+INNATE={'A0LI':'A0LK','A093':'A0LE','A02I':'A0HQ','S001':'A0LG','A043':'A0BN','A0LH':'A04G'}
 # ---- MDX parts the hero converter has no use for ----
 KW={'KP2S':1,'KP2R':1,'KP2L':1,'KP2G':1,'KP2E':1,'KP2N':1,'KP2W':1,'KP2V':1,'KRHA':1,'KRHB':1,'KRAL':1,'KRCO':3,'KRTX':1,'KRVS':1,'KGTR':3,'KGSC':3,'KGRT':4,'KMTA':1,'KMTF':1,'KTAT':3,'KTAR':4,'KTAS':3,'KGAO':1,'KGAC':3}
 def tracks(b,p,e):
@@ -96,11 +153,11 @@ def extra(d,m):
 tex={}
 def tile(m,i,team=0,grid=1):
     rep,p=(team,'') if team else m['tex'][i]
-    k='team%d'%rep if rep in(1,2) else p.lower()
+    k='team%d'%rep if rep in(1,2) else NOW.name(p.lower())
     if k not in tex:
         if rep==1:im=np.full((8,8,4),255,np.uint8)
         else:
-            b=M.read('ReplaceableTextures\\TeamGlow\\TeamGlow00.blp' if rep==2 else p);im=blp.decode(b) if b else np.zeros((8,8,4),np.uint8)
+            b=NOW.files.read('ReplaceableTextures\\TeamGlow\\TeamGlow00.blp' if rep==2 else p);im=blp.decode(b) if b else np.zeros((8,8,4),np.uint8)
             if rep==2:v=im[...,:3].max(-1);im=np.stack([v*0+255]*3+[v],-1)
         im=Image.fromarray(im);s=min(1,(256 if grid>3 else 128)/max(im.size));tex[k]=[len(tex),im.resize((max(4,round(im.size[0]*s)),max(4,round(im.size[1]*s))),Image.LANCZOS)]
     return tex[k][0]
@@ -124,8 +181,11 @@ def curve(ts,vs,tol,d):
 qm=lambda a,b:np.array([a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[1]*b[3]+a[2]*b[0],a[3]*b[2]+a[0]*b[1]-a[1]*b[0]+a[2]*b[3],a[3]*b[3]-a[0]*b[0]-a[1]*b[1]-a[2]*b[2]])
 def qr(q,v):
     u=q[:3];t=2*np.cross(u,v);return v+q[3]*t+np.cross(u,t)
+def load(x):
+    global NOW
+    NOW=NEW if not x.startswith('2|') else OLD;return NOW.files.read(x.removeprefix('2|'))
 def pack(path):
-    d=M.read(path);m=extra(d,mdx.parse(d));gl=m['globals'];S={}
+    d=load(path);m=extra(d,mdx.parse(d));gl=m['globals'];S={}
     for n,s,e,*_ in m['seqs']:
         w=n.lower().split('-')[0].split()[0] if n.strip() else 'stand'
         if e>s and w not in('nothing',):S.setdefault('stand' if w not in('birth','death') else w,(s,e))
@@ -202,10 +262,12 @@ def pack(path):
     if not(E or Q or Rb):return None
     return dict(n=len(T),m=mark,b=B,p=piv2,e=E,r=Rb,g=Q)
 if __name__=='__main__':
-    use={s['id']:deep(s['id'][1:]) for h in P for s in h['skills'] if not s['passive']}
+    NEW=Map('map17','','lib/map170.js');OLD=Map('map121','2|','lib/map121.js');triggers(OLD);P=OLD.P+NEW.P
+    use={s['id']:deep(NEW,s['id'][1:]) for h in NEW.P for s in h['skills'] if not s['passive']}
+    use|={s['id']:deep121(OLD,INNATE.get(s['id'],s['id'])) for h in OLD.P for s in h['skills'] if not s['passive'] or s['id'] in INNATE}
     names=sorted({x for v in use.values() for _,x,_l in v});packs={}
     # Frame sheets first, so they keep their full size wherever they are shared.
-    names.sort(key=lambda x:(-max([1]+[max(e['rows'],e['cols']) for e in extra(M.read(x),mdx.parse(M.read(x)))['pre2']]),x))
+    names.sort(key=lambda x:(-max([1]+[max(e['rows'],e['cols']) for e in extra(load(x),mdx.parse(load(x)))['pre2']]),x))
     for x in names:
         q=pack(x)
         if q:packs[x]=q

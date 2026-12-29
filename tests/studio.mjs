@@ -28,7 +28,7 @@ assert.equal(shot().self.coins,500)
 const copy=shot();copy.self.bag[1]=4;copy.score[1]=10
 assert.equal(shot().self.bag[1],0);assert.equal(shot().score[1],0)
 assert(!JSON.stringify(shot()).includes('unit1'))
-lab.send('cast',{i:1})
+{const u=lab.read().game.units.find(u=>u.owner);lab.send('cast',{i:1,x:u.x+20,y:u.y})}
 assert.equal(lab.step(100,0),undefined)
 assert.equal(lab.step(100,.5),undefined)
 world.info=lab.step(100,.5)
