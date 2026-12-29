@@ -2,7 +2,7 @@ import sys,re,json;sys.path.insert(0,sys.argv[1]);from slk import *;import mpq
 D=sys.argv[2];F=D+'/files/Units_';M=mpq.MPQ(D+'/map.bin')
 ui=slk(F+'UnitUI.slk');ab=slk(F+'UnitAbilities.slk');ad=slk(F+'AbilityData.slk');s=ini(F+'CampaignUnitFunc.txt');a=ini(F+'CampaignAbilityStrings.txt')
 have=set(open(D+'/have.txt').read().split())
-site={k:open(D+'/../war3nobu/'+k+'.txt').read().split('\n') for k in('oda','allied','neutral')}
+site={k:open(D+'/../war3nobu/'+k+'.txt').read().replace('立花闇千代','立花誾千代').split('\n') for k in('oda','allied','neutral')}
 strip=lambda t:re.sub(r'\|c.{8}|\|r','',t or '')
 best={}
 for u,d in ab.items():

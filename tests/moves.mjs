@@ -81,6 +81,21 @@ for(const [name,id,want] of [['本願寺顯如','A0C2',null],['茶茶','A0C5',nu
  assert(blows>=3);assert(q-d.v.mana>=60*blows-60,'西國無雙 '+(q-d.v.mana)+' '+blows)}
 // Invisible heroes cannot be picked; the first blow reveals them and adds its bonus once.
 {const d=duel('寧寧');d.cast('A01I');assert(d.u.buffs.some(b=>b.veil));d.u.focus=d.v.id;d.run(14);assert(!d.u.buffs.some(b=>b.veil&&b.end>d.g.tick)&&!mods(d.g,d.u).hit.length)}
+// The thirty heroes added from the site list: what a cast does, against the map's own text.
+{const d=still(duel('上杉謙信',{gap:180}));d.v.stun=0;d.cast('A03D');near(d.lost(),100,1,'神斬');near(d.v.stun-d.g.tick,7,1,'神斬暈眩');assert(Math.hypot(d.u.x-d.v.x,d.u.y-d.v.y)<70,'神斬 lands beside its target')}
+{const d=still(duel('柴田勝家',{gap:150}));d.cast('A0MO');near(d.lost(),200,1,'天怒之鎚')}
+{const d=still(duel('武田勝賴',{gap:200})),calm=mods(d.g,d.v).ms||0;d.cast('A01A');near(d.lost(),500,1,'大地怒吼');near((mods(d.g,d.v).ms||0)-calm,-85,1,'大地怒吼緩速');d.run(40);near((mods(d.g,d.v).ms||0)-calm,0,1,'大地怒吼 ends')}
+{const d=still(duel('立花道雪',{gap:120}));d.cast('A027');near(d.lost(),200,1,'雷電桎梏');assert(mods(d.g,d.v).disarm,'雷電桎梏 stops attacks');d.run(24);assert(!mods(d.g,d.v).disarm)}
+{const d=still(duel('立花道雪',{gap:120}));d.u.next=1e9;d.cast('A065');d.run(30);const three=d.lost();assert(three>=225*2&&three<=225*4,'雷神之怒 '+three)}
+{const d=still(duel('加藤段藏',{gap:60}));d.u.next=1e9;d.cast('A0H4');d.run(30);near(d.lost()+18,50+3*45,2,'千鳥 (the target heals 18 meanwhile)')}
+{const d=still(duel('結城秀康',{gap:40}));d.cast('A0XR');near(d.lost(),100,1,'淨化劍．空 ignores armour')}
+{const d=duel('石川五右衛門'),was=d.u.coins;d.v.coins=1000;d.cast('A04E');near(d.lost(),850,1,'大盜之豪奪');assert.equal(d.u.coins-was,400);assert.equal(d.v.coins,600)}
+{const d=still(duel('松永久秀',{gap:120}));d.u.next=1e9;d.cast('A0HM');d.run(75);near(d.lost(),80*7,81,'火攻')}
+{const d=duel('羽柴秀吉');d.cast('A0A3');const f=d.g.units.find(a=>a.summoner===d.u.id);assert.equal(f.max,2000)}
+{const d=still(duel('上泉信綱',{gap:40}));d.u.next=1e9;d.cast('A07Q');assert.equal(d.lost(),0);d.run(40);near(d.lost(),1450,30,'祕劍‧轉')}
+{const d=duel('上杉謙信'),was=mods(d.g,d.u).atk||0;d.cast('A00J');near((mods(d.g,d.u).atk||0)-was,55,1,'毘沙門天');d.run(201);near((mods(d.g,d.u).atk||0)-was,0,1,'毘沙門天 ends')}
+// A fire wall tells the renderer where it starts and ends, so the flames cover its whole length.
+{const d=still(duel('加藤段藏',{gap:120}));d.cast('A0H3');d.run(1);const f=d.g.effects.find(f=>f.pulse&&f.skill==='pA0H3');near(Math.hypot(f.a-f.x,f.b-f.y),1000/3,1,'紅蓮之術 length');near((f.y+f.b)/2,500,1,'紅蓮之術 is centred on its target')}
 // Death clears every temporary effect.
 {const d=duel('三好長慶'),was=d.u.max;d.cast('A0RI');d.run(1);d.u.hp=1;d.u.next=1e9;d.v.stun=0;d.u.buffs.push({id:'z',tag:'-',end:1e9,at:d.g.tick,by:d.v.id,dot:999});d.run(12);assert.equal(d.u.hp,0);assert.deepEqual(d.u.buffs,[]);assert.equal(d.u.max,was)}
 
@@ -95,7 +110,7 @@ for(const h of heroes.filter(h=>h.legion))for(const [i,sk] of h.skills.entries()
  }
 }
 assert.equal(actives.length,heroes.filter(h=>h.legion).flatMap(h=>h.skills).filter(s=>!s.passive).length)
-assert.equal(Object.keys(moves).length,172)
+assert.equal(Object.keys(moves).length,291)
 
 // Full matches with random line-ups. A JSON copy must replay to the same world.
 let peak=0,seen=new Set(),kills=0

@@ -1,6 +1,6 @@
 import sys,re,json;sys.path.insert(0,__import__('os').path.dirname(__import__('os').path.abspath(__file__)));from slk import *
 F='map17/files/Units_';ad=slk(F+'AbilityData.slk');a=ini(F+'CampaignAbilityStrings.txt');uf=ini(F+'CampaignUnitFunc.txt');ub=slk(F+'UnitBalance.slk');uw=slk(F+'UnitWeapons.slk');uu=slk(F+'UnitUI.slk')
-R=json.load(open('map17/roster.json'));X=[i for i in json.load(open('out/info.json')) if i['id']!='O027']
+R=json.load(open('map17/roster.json'));X=json.load(open('out/info.json'))
 cl=lambda t:re.sub(r'\|c.{8}|\|r','',t or '').replace('|n','⏎').strip('"')
 def split(t):
     # Ubertip: per level, "," between quoted strings
