@@ -116,9 +116,9 @@ for(const h of heroes){
  }
  assert.deepEqual(opponents,new Set(pool.map(a=>a.face)))
  const lab=training(h.face,side)
- lab.send('move',{x:800,y:500})
+ lab.send('move',{x:2731,y:2731})
  let first=null
- for(let i=1;i<=180;i++){
+ for(let i=1;i<=480;i++){
   const u=lab.step(100).game.units.find(u=>u.owner)
   if(first===null&&u.hp<u.max)first=i
   if(u.hp===0){assert(i-first>=70,h.name);break}

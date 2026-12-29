@@ -68,8 +68,8 @@ for(const order of [[0,0,0,0,0,1,1,1,1,1],[1,0,1,0,0,1,1,1,0,0]]){
  const {s,add,send}=room(),next=[0,13]
  for(const [i,t] of order.entries()){
   add(i,t,next[t]++)
-  send(i,'move',lanes[i%3][2])
-  advance(s,s.game.last+300)
+  send(i,'move',lanes[i%3][t?4:2])
+  for(let k=0;k<3;k++)advance(s,s.game.last+300)
   inspect(s.game,i+1)
  }
  for(const [i,n] of [3,1,0,6,7,4,8,9,5,2].entries()){
@@ -85,10 +85,10 @@ for(const order of [[0,0,0,0,0,1,1,1,1,1],[1,0,1,0,0,1,1,1,0,0]]){
 for(const t of [0,1])for(const lane of [0,1,2])for(const stick of [false,true]){
  const {s,add,send}=room()
  add(0,t,t?13:0)
- const g=s.game,target=lanes[lane][2],u=g.units.find(a=>a.owner)
+ const g=s.game,target=lanes[lane][3],u=g.units.find(a=>a.owner)
  const [bot]=inspect(g,1)
  if(!stick)send(0,'move',target)
- for(let i=0;i<27;i++){
+ for(let i=0;i<220&&(i<27||Math.hypot(target.x-bot.x,target.y-bot.y)>250);i++){
   if(stick)send(0,'drive',{dx:target.x-u.x,dy:target.y-u.y})
   advance(s,g.last+300)
  }
@@ -111,7 +111,7 @@ for(const t of [0,1])for(const lane of [0,1,2])for(const stick of [false,true]){
  advance(s,2000)
  assert.deepEqual(inspect(s.game,2).map(u=>u.lane).sort(),[0,2])
  send(0,'move',lanes[2][2])
- advance(s,7000)
+ for(let at=7000;at<=32000;at+=5000){send(0,'sync');send(1,'sync');advance(s,at)}
  assert.deepEqual(inspect(s.game,2).map(u=>u.lane),[2,2])
  // Existing map23 checkpoint from the nine-bot build.
  const legacy=structuredClone(s)
@@ -123,7 +123,7 @@ for(const t of [0,1])for(const lane of [0,1,2])for(const stick of [false,true]){
  migrateRoom(legacy);inspect(legacy.game,2)
  assert.equal(legacy.game.tick,s.game.tick)
  assert.equal(legacy.game.units.find(u=>u.id===a.id).coins,a.coins)
- for(let at=10000;at<=50000;at+=5000){
+ for(let at=37000;at<=77000;at+=5000){
   send(1,'sync');advance(s,at)
  }
  assert.equal(s.players.length,1)
@@ -134,12 +134,12 @@ for(const t of [0,1])for(const lane of [0,1,2])for(const stick of [false,true]){
  const {s,add}=room()
  add(0,0,0)
  const g=s.game,hero=g.units.find(a=>a.owner)
- advance(s,100)
+ advance(s,2100)
  const soldier=g.units.find(a=>a.t===1&&a.kind==='foot')
  const impact=power=>({motion:'bolt',from:soldier.id,to:hero.id,land:g.tick+1,end:g.tick+5,power})
- g.effects.push(impact(soldier.atk));advance(s,200)
+ g.effects.push(impact(soldier.atk));advance(s,2200)
  assert.equal(hero.max-hero.hp,25)
- g.effects.push(impact(999));advance(s,300)
+ g.effects.push(impact(999));advance(s,2300)
  assert.equal(hero.max-hero.hp,73)
 }
 // A bot must wait before engaging and cannot chain casts.

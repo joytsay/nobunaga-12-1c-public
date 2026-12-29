@@ -69,7 +69,7 @@ function History({load}){
   <tbody>{rows.map((r,i)=><tr key={i}><td>{when(r.at)}</td><td>{r.name}</td><td>{mins(r.dur)}</td><td>{heroes[r.hero]?.name||'—'}</td><td>{r.k} / {r.d} / {r.a}</td><td className={r.won==null?'':r.won?'win':'lose'}>{r.won==null?'中離':r.won?'勝':'敗'}</td></tr>)}</tbody></table></div>
 }
 export function Guide(){return <div className="guide">
- <h3>目標</h3><p>跟著我方士兵推進，攻破敵方任一座塔以解除本陣護盾，再帶著士兵摧毀敵方本陣（沒有我方士兵在旁時，英雄對本陣傷害大減）。</p>
+ <h3>目標</h3><p>跟著我方士兵推進，攻破任一路的兩座塔以解除敵方本陣護盾，再帶著士兵摧毀敵方本陣（沒有我方士兵在旁時，英雄對本陣傷害大減）。</p>
  <h3>操作</h3><ul>
   <li><b>滑鼠</b>左鍵選取，右鍵移動或攻擊目標；點小地圖派武將前往，拖曳小地圖移動視角。</li>
   <li><b>按鍵</b>W E R T 技能（需目標時再按左鍵，右鍵取消），A 攻擊，S/H 停止，O 技能書，B 商店，A 後點地面為邊走邊打，1～6 或數字鍵盤 7 8 4 5 1 2 用物品，方向鍵移動。</li>

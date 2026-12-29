@@ -5,6 +5,7 @@ import {mods,wears} from '../lib/craft'
 import {heroes,portrait,teams,skillLevel,emblem,bonusStats,skillsOpen} from '../lib/heroes'
 import {items,shelfNames,quote,refusal,resale,itemTimer} from '../lib/gear'
 import {lanes,shield} from '../lib/arena'
+import {world} from '../lib/atlas'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
@@ -222,7 +223,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   if(paused)return
   if(shop||score||upgrading){set(false);stats(false);train(false);return}
   let box=e.currentTarget.getBoundingClientRect()
-  let x=(e.clientX-box.left)/box.width*1600,y=(e.clientY-box.top)/box.height*1000
+  let x=(e.clientX-box.left)/box.width*world,y=(e.clientY-box.top)/box.height*world
   let id=e.target.closest('[data-id]')?.dataset.id
   if(target!=null){aimAt(x,y);return}
   send('move',{x,y,target:id?+id:null})
@@ -232,7 +233,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
    const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
    return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
-    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?1700:Math.max(you.range,Math.min(500,s.rng/3))}
+    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?world*1.42:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i})}
@@ -251,7 +252,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
  <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
- <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+ <svg className="paths" viewBox={`0 0 ${world} ${world}`} preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
  {g.effects.filter(e=>!e.motion||e.damage).map((e,i)=>{

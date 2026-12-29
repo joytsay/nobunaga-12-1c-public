@@ -49,7 +49,7 @@ async function send(i,type,extra={},canFail=false){
  for(let i=1;i<5;i++)for(const t of [0,1]){
   state.game.units.push({...bot,id:i+t*5,t,hero:i+t*13})
  }
- state.moves=[{id:me.owner,at:t,type:'move',x:360,y:175,seq:1}]
+ state.moves=[{id:me.owner,at:t,type:'move',x:532,y:4000,seq:1}]
  db.prepare('UPDATE arena SET data=? WHERE id=1').run(JSON.stringify(state))
  t+=300
  const current=await send(0,'drive',{wire:2,rules:rulesVersion,seq:2,dx:0,dy:-1})
@@ -292,11 +292,11 @@ for(const rate of [30,60,90,120])for(const type of ['drive','move'])replay(rate,
  assert.equal(link.timing.at,at)
  run(12,1)
  assert.equal(p.x,frozen)
- u.x=1568;u.y=967;g.tick=12;u.fast=true
+ u.x=5428;u.y=5427;g.tick=12;u.fast=true
  link.timing=roomTiming(link.timing,g,now,.2)
  p=playerMotion(u)
  run(12,Math.SQRT1_2,Math.SQRT1_2)
- assert.deepEqual([p.x,p.y],[1570,970])
+ assert.deepEqual([p.x,p.y],[5430,5430])
  u.hp=0;u.x=800;u.y=500
  p=playerMotion(u)
  run(10,1)

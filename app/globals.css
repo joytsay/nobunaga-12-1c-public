@@ -1012,3 +1012,5 @@ button.status:hover{color:#fff3cf}
 .store .buyItem:disabled{border-color:#4a3826;opacity:.75}
 .store .buyItem small{font-size:11px;color:#e0a08a}
 .orderGrid button,.store button,.store .pocket{transition:none}
+/* The field is square, so its map is too; on wide consoles it rises above the frame. */
+.battle .minimap{height:auto;aspect-ratio:1;top:auto;bottom:calc(41px - var(--deck));max-width:240px}

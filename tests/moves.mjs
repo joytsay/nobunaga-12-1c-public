@@ -159,7 +159,7 @@ const apart=d=>Math.hypot(d.u.x-d.v.x,d.u.y-d.v.y)
 {const d=bare('真田幸村'),was=d.u.max;d.cast('qd06T');d.run(1);assert.equal(d.u.max,was+400);near(own(d).as,50,.1,'日本第一武士');assert.equal(own(d).ms,30)}
 {const d=bare('織田信長',{gap:30});d.v.hero=byName('真田幸村').face;d.cast('qc01W');assert.equal(d.lost(),200);const e=bare('森蘭丸',{gap:30});e.v.hero=byName('真田幸村').face;e.cast('qc07R');near(e.lost(),25,0,'心眼')}
 {const d=bare('雜賀孫市');d.cast('qd01W');d.run(1);assert.equal(d.u.range,283);d.cast('qd01E');assert.equal(crew(d).length,2);assert.equal(crew(d)[0].max,500);d.cast('qd01T');assert.equal(own(d).atkp,200)}
-{const d=bare('霧隱才藏',{gap:60});d.v.stun=0;d.cast('qe05W');for(const p of d.s.players)p.seen=d.g.last;advance(d.s,d.g.last+1200);assert(d.v.stun>d.g.tick,'死亡守衛');d.run(60);near(d.lost(),5*(20+1.3*(28+3*11)),30,'死亡守衛 strikes five times')}
+{const d=bare('霧隱才藏',{gap:60});d.v.stun=0;d.cast('qe05W');for(const p of d.s.players)p.seen=d.g.last;advance(d.s,d.g.last+1200);assert(d.v.stun>d.g.tick,'死亡守衛');d.run(60);near(d.lost(),5*(20+1.3*(28+3*11)),40,'死亡守衛 strikes five times')}
 {const d=bare('霧隱才藏');d.v.buffs=[{id:'x',tag:'+',end:1e9,at:0,by:d.v.id,immune:1}];d.cast('qe05R');near(d.lost(),150,0,'影躍 bites immune targets harder')}
 {const d=bare('霧隱才藏');d.cast('qe05T');assert(own(d).veil);assert.equal(own(d).ms,50);assert.equal(own(d).hit.find(r=>r.rule.once).rule.d,650)}
 

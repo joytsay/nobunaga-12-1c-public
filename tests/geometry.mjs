@@ -7,11 +7,12 @@ import assert from 'node:assert/strict'
 const bytes=await readFile('public/winter-lite.glb')
 const {scene:lib}=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'')
 const noop=()=>{}
-const painter=new Proxy({createRadialGradient:()=>({addColorStop:noop})},{get:(v,k)=>v[k]||noop})
+const painter=new Proxy({createPattern:()=>({setTransform:noop}),createRadialGradient:()=>({addColorStop:noop})},{get:(v,k)=>v[k]||noop})
+globalThis.DOMMatrix=class{scale(){return this}}
 globalThis.document={createElement:()=>({getContext:()=>painter})}
 const tex=()=>new T.Texture({width:2048,height:1280})
 const scene=new T.Scene(),material=new T.MeshLambertMaterial()
-const env=landscape(scene,lib,material,tex(),false,tex(),tex(),material,true,tex(),tex(),tex())
+const env=landscape(scene,lib,material,tex(),false,tex(),material,true,tex(),tex(),tex())
 const cam=new T.PerspectiveCamera(45,390/650,.08,310)
 const d=18*1.15,pitch=.685+(d-11)*.023
 const surfaces=scene.children.filter(m=>m.material?.userData.floor).map(m=>({
@@ -29,10 +30,10 @@ function checkTiles(){
   const count=geo.drawRange.count,drawn=geo.index.array.subarray(0,count)
   terrain+=count/3
   const ids=new Set()
-  for(let i=0;i<count;i+=3)ids.add(drawn[i]*100000+drawn[i+1])
+  for(let i=0;i<count;i+=3)ids.add(drawn[i]*1e6+drawn[i+1])
   assert.equal(ids.size,count/3)
   for(let i=0;i<full.length;i+=3){
-   if(ids.has(full[i]*100000+full[i+1]))continue
+   if(ids.has(full[i]*1e6+full[i+1]))continue
    box.makeEmpty()
    for(let j=0;j<3;j++)box.expandByPoint(point.fromBufferAttribute(geo.attributes.position,full[i+j]))
    assert(!clip.intersectsBox(box),'visible terrain triangle was culled')
@@ -61,19 +62,19 @@ function measure(x,z,yaw){
  })
  return {triangles,instances,terrain:checkTiles()}
 }
-const views=[[11.3,45.8,.012],[44,27.5,.012],[76.7,9.2,-3.13],[38,28,1.32],[11.3,45.8,.012]].map(([x,z,yaw])=>measure(x,z,yaw))
+const views=[[40.9,265.2,.012],[150,150,.012],[254.8,48.7,-3.13],[100,212,1.32],[40.9,265.2,.012]].map(([x,z,yaw])=>measure(x,z,yaw))
 console.log('Scenery submissions, spawn/bridge/enemy/turn/return',views)
 assert.deepEqual(views[0],views.at(-1))
 assert(views.every(v=>v.instances>=7&&v.triangles<27000&&v.terrain<6000))
 const versions=surfaces.map(s=>s.geo.index.version)
-measure(11.3,45.8,.012)
+measure(40.9,265.2,.012)
 assert.deepEqual(surfaces.map(s=>s.geo.index.version),versions)
-const center=new T.Vector3(44,0,27.5)
-cam.fov=25;cam.position.set(44,335,230);cam.lookAt(center);cam.far=530
+const center=new T.Vector3(150,0,150)
+cam.fov=25;cam.position.set(150,1010,720);cam.lookAt(center);cam.far=1700
 cam.updateProjectionMatrix();cam.updateMatrixWorld();env.update(cam,center,1,100)
 assert(checkTiles()>18000)
 assert.equal(env.ground.geometry.drawRange.count,original.index.count)
-cam.fov=52;cam.position.set(44,2.9,34);cam.lookAt(center);cam.updateProjectionMatrix()
+cam.fov=52;cam.position.set(150,2.9,156);cam.lookAt(center);cam.updateProjectionMatrix()
 cam.updateMatrixWorld();env.update(cam,center,2,7)
 checkTiles()
 
@@ -93,7 +94,7 @@ import {rasterizer} from '../lib/soft3d.js'
  const map=()=>new T.Texture({width:64,height:64})
  const world=new T.Scene(),cam=new T.PerspectiveCamera(45,144/248,.08,310)
  const stone=new T.MeshLambertMaterial({map:map(),vertexColors:true,side:T.DoubleSide})
- const set=landscape(world,lib,material,map(),true,map(),map(),stone,true,map(),map(),map())
+ const set=landscape(world,lib,material,map(),true,map(),stone,true,map(),map(),map())
  world.fog=new T.FogExp2(0xb5caba,.009)
  const renderer=rasterizer(document.createElement('canvas'))
  renderer.setSize(144,248)
@@ -104,10 +105,10 @@ import {rasterizer} from '../lib/soft3d.js'
   renderer.render(world,cam)
   return frame
  }
- const home=shot(11.3,45.8)
+ const home=shot(40.9,265.2)
  assert(new Set(new Uint32Array(home.buffer)).size>100)
- assert.deepEqual(shot(11.3,45.8),home)
- assert.notDeepEqual(shot(44,27.5),home)
- assert.deepEqual(shot(11.3,45.8),home)
+ assert.deepEqual(shot(40.9,265.2),home)
+ assert.notDeepEqual(shot(150,150),home)
+ assert.deepEqual(shot(40.9,265.2),home)
  renderer.dispose()
 }

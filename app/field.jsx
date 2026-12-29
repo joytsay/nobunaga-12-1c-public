@@ -145,7 +145,7 @@ export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiti
    <button className="zoomBtn" onClick={()=>engine?.zoom(1.25)} title="拉遠" aria-label="拉遠"><Minus/></button>
    <button onClick={toggleTouch} title={touch?'切換鍵鼠操作':'切換觸控操作'} aria-label={touch?'切換鍵鼠操作':'切換觸控操作'}>{touch?<Keyboard/>:<Gamepad2/>}</button>
   </div>
-  <canvas ref={mini} className="minimap" width="336" height="210" title="點小地圖前往該處"/>
+  <canvas ref={mini} className="minimap" width="336" height="336" title="點小地圖前往該處"/>
   <BattleControls engine={engine} touch={touch} blocked={blocked} attack={attack} alive={alive} wheel={wheel}/>
   {engine&&hint&&!training&&<button className="moveHint" onClick={()=>show(false)}>{touch?'左側移動　右側攻擊　上方滑動轉向':'方向鍵移動　·　W E R T 技能　·　拖曳轉向'}</button>}
  </div>

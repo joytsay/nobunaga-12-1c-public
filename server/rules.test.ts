@@ -69,18 +69,18 @@ test('Map factions are enforced for every hero, including both ports',()=>{
 test('Fixed inputs reproduce the same crossing, early ultimate is gated and unlocks at level six',()=>{
  const run=()=>{
   const r=simulateRoom(rules,{players:['p']}).start()
-  r.action('p',{type:'buy',i:itemNo['清酒']}).action('p',{type:'move',x:760,y:522}).tick(34)
+  r.action('p',{type:'buy',i:itemNo['清酒']}).action('p',{type:'move',x:1824,y:3861}).tick(34)
   r.action('p',{type:'cast',i:2}).tick()
   assert.match(r.view('p').error,/等級 6/)
   r.action('p',{type:'learn',i:1}).tick()
-  r.action('p',{type:'cast',i:1,x:780,y:522}).tick(25)
+  r.action('p',{type:'cast',i:1,x:1200,y:4300}).tick(25)
   r.action('p',{type:'cast',i:0}).tick()
   assert.match(r.view('p').error,/尚未學習/)
   assert.equal(r.view('p').castMask,2)
-  for(let i=0;i<25;i++){
+  for(let i=0;i<60;i++){
    const p=self(r,'p')
    if(p.level>=6&&p.hp&&p.stun<r.view('p').game.tick&&p.mana>=200)break
-   if(p.hp)r.action('p',{type:'move',x:740,y:538})
+   if(p.hp)r.action('p',{type:'move',x:1900,y:3780})
    r.tick(100)
   }
   assert(self(r,'p').level>=6)
@@ -93,7 +93,7 @@ test('Fixed inputs reproduce the same crossing, early ultimate is gated and unlo
 })
 test('A full round ends with the right side winning and restart clears the battlefield',()=>{
  const r=simulateRoom(rules,{players:['p']}).start()
- for(let i=0;i<310&&r.phase==='playing';i++)r.tick(100)
+ for(let i=0;i<900&&r.phase==='playing';i++)r.tick(100)
  assert.equal(r.phase,'finished')
  const g=r.view('p').game
  assert.equal(g.units.find(u=>u.kind==='base'&&u.t===2-g.winSide).hp,0)
