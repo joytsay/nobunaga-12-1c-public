@@ -92,12 +92,24 @@ export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=nu
  </div>
 }
 export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
- const canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
+ const frame=useRef(null),canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
  const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(false)
  const [perf,measure]=useState(null),[details,inspect]=useState(false)
  const [tools,showTools]=useState(false),[loaded,progress]=useState(0)
  useEffect(()=>{onLoad(engine?9:loaded)},[engine,loaded,onLoad])
  const tactical=view===2
+ // A touch at the very edge would turn into the browser's swipe to the previous
+ // page. Claim it, except on buttons, which need their click.
+ useEffect(()=>{
+  const box=frame.current
+  if(!touch||!box)return
+  const claim=e=>{
+   const x=e.touches[0]?.clientX
+   if(e.cancelable&&(x<40||x>innerWidth-40)&&!e.target.closest('button'))e.preventDefault()
+  }
+  box.addEventListener('touchstart',claim,{passive:false})
+  return()=>box.removeEventListener('touchstart',claim)
+ },[touch])
  state.current={squad,selectSquad,waiting,paused,measure,progress,training,info,send,blocked,dismiss,failed,mode,touch,preview,target,aimAt,cancelTarget}
  useEffect(()=>{observe.current.camera=['follow','overhead','map'][view]},[view,observe])
  useEffect(()=>{
@@ -115,7 +127,7 @@ export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiti
   const t=setTimeout(()=>show(false),9000)
   return()=>clearTimeout(t)
  },[engine])
- return <div className={view===1?"viewport angled":"viewport"}>
+ return <div ref={frame} className={view===1?"viewport angled":"viewport"}>
   <canvas ref={canvas} className="world" aria-label="3D 戰場"/>
   <canvas ref={hud} className="labels" aria-hidden/>
   {perf&&!tools&&!paused&&!waiting&&<button type="button" className="frameMeter" aria-label="幀率資訊" aria-expanded={details} onClick={()=>inspect(!details)}>

@@ -38,9 +38,14 @@ const state={attack:0,angle:0,run:0},u={hp:100,id:0}
 for(const [time,changes,health,expected] of [
  [1,{},100,'Stand'],[2,{run:1},100,'Walk'],[3,{attack:3.44},100,'Attack'],
  [4,{attack:4.44,castUntil:4.44,castName:'Spell Slam'},100,'Spell Slam'],
- [5,{},0,'Death'],[10,{run:0},100,'Stand']
+ [5,{},0,'Death'],[7,{rise:.3},0,'Dissipate'],[8,{rise:0,run:0},100,'Stand'],[9,{},0,'Death'],[10,{run:0},100,'Stand']
 ]){
  Object.assign(state,changes);u.hp=health;a.pose(state,u,.05,time);assert.equal(a.current,expected)
+}
+// Rising: his own thinner material, and the shared one back when he returns.
+{
+ const shared=a.skin.material;a.fade(.5);assert.notEqual(a.skin.material,shared);assert.equal(shared.opacity,1)
+ assert(a.skin.material.opacity===.5&&a.skin.material.alphaTest<.5);a.fade(0);assert.equal(a.skin.material,shared)
 }
 for(const h of units)h.dispose()
 kit.dispose()

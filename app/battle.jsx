@@ -202,7 +202,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
    const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
    return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
-    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:Math.max(you.range,Math.min(500,s.rng/3))}
+    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?1700:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});sound('select',.5)}

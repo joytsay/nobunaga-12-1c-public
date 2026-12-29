@@ -101,7 +101,7 @@ def deep121(S,k):
     for q in dict.fromkeys(re.findall(r"'([AS]\w{3})'",body)):
         if q in S.ad and q!=k:o+=arts(S,q)
     return tidy(S,o)
-# Innate skills share the button of a passive (see lib/moves121.js).
+# Innate skills share the button of a passive in the 12.1c map.
 INNATE={'A0LI':'A0LK','A093':'A0LE','A02I':'A0HQ','S001':'A0LG','A043':'A0BN','A0LH':'A04G'}
 # ---- MDX parts the hero converter has no use for ----
 KW={'KP2S':1,'KP2R':1,'KP2L':1,'KP2G':1,'KP2E':1,'KP2N':1,'KP2W':1,'KP2V':1,'KRHA':1,'KRHB':1,'KRAL':1,'KRCO':3,'KRTX':1,'KRVS':1,'KGTR':3,'KGSC':3,'KGRT':4,'KMTA':1,'KMTF':1,'KTAT':3,'KTAR':4,'KTAS':3,'KGAO':1,'KGAC':3}
@@ -264,7 +264,8 @@ def pack(path):
 if __name__=='__main__':
     NEW=Map('map17','','lib/map170.js');OLD=Map('map121','2|','lib/map121.js');triggers(OLD);P=OLD.P+NEW.P
     use={s['id']:deep(NEW,s['id'][1:]) for h in NEW.P for s in h['skills'] if not s['passive']}
-    use|={s['id']:deep121(OLD,INNATE.get(s['id'],s['id'])) for h in OLD.P for s in h['skills'] if not s['passive'] or s['id'] in INNATE}
+    # The 23 heroes with 16.3B2 rules borrow the art of the 12.1c ability named in like.
+    use|={s['id']:deep121(OLD,INNATE.get(s['like'],s['like'])) for h in json.loads('['+open(G+'lib/map163.js').read().split('[\n',1)[1].rsplit('\n]',1)[0]+']') for s in h['skills'] if s['like']}
     names=sorted({x for v in use.values() for _,x,_l in v});packs={}
     # Frame sheets first, so they keep their full size wherever they are shared.
     names.sort(key=lambda x:(-max([1]+[max(e['rows'],e['cols']) for e in extra(load(x),mdx.parse(load(x)))['pre2']]),x))
