@@ -53,6 +53,15 @@ function Dialog({title,close,children,large}){
  useEffect(()=>{let h=e=>{if(e.key==='Escape')close()};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[close])
  return <div className="veil" onMouseDown={e=>{if(e.target===e.currentTarget)close()}}><section className={'frame dialog '+(large?'large':'')} role="dialog" aria-label={title} aria-modal="true"><div className="head"><h2>{title}</h2><button className="clear" title="關閉" onClick={close}><X/></button></div>{children}</section></div>
 }
+// Who is playing, shown over the running match.
+function Roster({info,leave,waiting}){
+ const idle=info.players.filter(p=>p.slot==null)
+ return <div className="armies fieldRoster"><div className="teams">{teams.map((n,t)=><div key={t} className={'team t'+t}><h3><img className="emblem" src={emblem(t)} alt=""/>{n}</h3>
+  {info.game.units.filter(u=>u.kind==='hero'&&u.t===t).sort((a,b)=>!a.owner-!b.owner).map(u=>{const p=info.players.find(p=>p.id===u.owner);return <div key={u.id}><i style={portrait(heroes[u.hero].face)}/><span><b>{p?p.name+(p.id===info.me?'（你）':''):'電腦'}</b>　{heroes[u.hero].name}</span><small>{u.level} 級</small></div>})}
+ </div>)}</div>
+ {idle.length>0&&<div className="members">{idle.map(p=><span key={p.id}>{p.name} · 待命</span>)}</div>}
+ <button className="leaveMatch" disabled={waiting} onClick={leave}><LogOut/>登出並離開戰局</button></div>
+}
 // Release notes from lib/changelog.js: each version's commit message.
 function ChangeLog(){return <div className="changeLog">{changelog.map(({version,title,body})=><section key={version}>
  <h3>v{version}{version===gameVersion&&<small>目前版本</small>}</h3><p className="logTitle">{title}</p><pre>{body}</pre></section>)}</div>}
@@ -463,7 +472,7 @@ function OnlinePage({practice}){
  <button className="cobalt" type="button" onClick={()=>show('guide')}><ScrollText/>遊戲指南</button>
  </form><div className="subplate"><Music panel/></div></div>
  <button type="button" className="status" title="查看最近對戰紀錄" onClick={()=>show('history')}><Signal size={19} color={connected?'#7de0a8':'#e6c584'}/>{connected===null?'連線中':connected?'伺服器正常':'重新連線中'}<i/><Users size={17}/>{count} / 10 人在線<ScrollText size={14}/></button>
- <div className="version">非官方同人創作</div></>:playing?<Battle observe={observe} info={info} send={send} back={()=>back(true)} guide={()=>show('guide')} overlay={overlay}/>:<div className="hall">
+ <div className="version">非官方同人創作</div></>:playing?<Battle observe={observe} info={info} send={send} back={()=>back(true)} roster={()=>show('players')} guide={()=>show('guide')} overlay={overlay}/>:<div className="hall">
  <div className="halltop"><Title/><h2>對戰大廳</h2><div className="spacer"/><span>{me.name}</span><button onClick={()=>send('logout')}><LogOut/>登出</button></div>
  <div className="hallbody"><section className="frame armies"><div className="head"><h3><Users/>在線玩家　{count} / 10</h3><button onClick={()=>show("guide")}><BookOpen/>指南</button></div>
  <div className="members">{info.players.filter(a=>a.slot==null||!active).map(a=><span key={a.id}>{a.name}{me.id===a.id?'（你）':''} · 待命</span>)}</div>
@@ -479,6 +488,7 @@ function OnlinePage({practice}){
  </section></div></div>}
  {me&&!playing&&overlay==='camp'&&<Camp online team={team} setTeam={setTeam} hero={hero} pick={pick} money={info.grant} waiting={waiting} used={lineups.flat().map(a=>a.hero)} full={lineups.map(a=>a.length>=5)} exit={()=>show('')} inspect={()=>show('model')} go={()=>send('join',{hero,t:team})}/>}
  {me&&!playing&&overlay==='model'&&<div className="campBackdrop"><Gallery hero={hero} army={team} back={()=>show('camp')}/></div>}
+ {playing&&overlay==='players'&&<Dialog title={'目前玩家　'+count+' / 10'} close={()=>show('')}><Roster info={info} leave={()=>send('logout')} waiting={waiting}/></Dialog>}
  {overlay==='heroes'&&<Dialog title="英雄列表" close={()=>show('')}><HeroList/></Dialog>}
  {overlay==='guide'&&<Dialog title="遊戲指南" close={()=>show('')}><Guide/></Dialog>}
  {overlay==='log'&&<Dialog title="更新紀錄" close={()=>show('')}><ChangeLog/></Dialog>}

@@ -1014,3 +1014,6 @@ button.status:hover{color:#fff3cf}
 .orderGrid button,.store button,.store .pocket{transition:none}
 /* The field is square, so its map is too; on wide consoles it rises above the frame. */
 .battle .minimap{height:auto;aspect-ratio:1;top:auto;bottom:calc(41px - var(--deck));max-width:240px}
+.fieldRoster .team h3{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;font-size:16px;color:var(--theme)}
+.fieldRoster .team>div{height:38px}.fieldRoster .team>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaveMatch{margin-top:10px;padding:9px 14px}

@@ -88,7 +88,7 @@ function skillArt(s){
 function seal(s){
  return !s.art&&<span className="seal" aria-hidden="true">{s.name.split(/[‧． -]/).at(-1).slice(0,2)}</span>
 }
-export default function Battle({info,send,back,guide,overlay,drill,observe}){
+export default function Battle({info,send,back,roster,guide,overlay,drill,observe}){
  const [loaded,load]=useState(0),[intro,introduce]=useState(true),[upgrading,train]=useState(false)
  const [squad,selectSquad]=useState(null),[ledger,openLedger]=useState(null),[ranked,showRanks]=useState(false),[tip,setTip]=useState(null)
  const root=useRef()
@@ -199,8 +199,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
    if(k==='o'){set(false);train(v=>!v)}
    if(upgrading){
     const slot=h.slots.find(({key})=>e.code==='Key'+key||(!e.code&&k===key.toLowerCase()))
-    if(slot){e.preventDefault();commands.current('learn',{i:slot.i});if(self.current.points<=1)train(false)}
-    return
+    if(slot){e.preventDefault();commands.current('learn',{i:slot.i});if(self.current.points<=1)train(false);return}
    }
    if(shop||score)return
    if(k==='s'&&err)commands.current('hold')
@@ -221,7 +220,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  function click(e){
   e.preventDefault()
   if(paused)return
-  if(shop||score||upgrading){set(false);stats(false);train(false);return}
+  if(shop||score){set(false);stats(false);return}
   let box=e.currentTarget.getBoundingClientRect()
   let x=(e.clientX-box.left)/box.width*world,y=(e.clientY-box.top)/box.height*world
   let id=e.target.closest('[data-id]')?.dataset.id
@@ -250,8 +249,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  </div>}
  {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':target>=10?you.bag[target-10]&&items[you.bag[target-10].i].name:h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
- <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
- <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
+ <header><button aria-label={drill?'離開單機試玩':'目前玩家'} onClick={drill?back:roster}><Users/>{drill?'離開':'玩家'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
+ <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
  <svg className="paths" viewBox={`0 0 ${world} ${world}`} preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
@@ -274,7 +273,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  <div className="art" style={hero?portrait(heroes[u.hero].face):{backgroundImage:'url(/sprites.webp)',backgroundSize:'300% 200%',backgroundPosition:({tower:50,base:0,foot:100}[u.kind])+'% '+u.t*100+'%'}}/>
  </div>})}
  </div>
- <BattleControls attack={attack} alive={you.hp>0} blocked={!!(paused||shop||score||upgrading||overlay||g.winSide)}/>
+ <BattleControls attack={attack} alive={you.hp>0} blocked={!!(paused||shop||score||overlay||g.winSide)}/>
  </>}
  {drill&&!g.winSide&&!overlay&&!score&&!shop&&<aside aria-label="單機試玩控制" className="trainingBar">
   <div className="drillRow"><button className="faceBtn" title="查看戰況" aria-label="查看戰況" onClick={()=>stats(true)}/>
@@ -291,8 +290,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  <div className="general">
   <button aria-label={h.name+"戰績"} onClick={()=>{sound('select',.8);stats(true)}}><picture><source media="(prefers-reduced-motion:reduce)" srcSet={'/btn-'+h.art+'.png'}/><img src={you.hero?'/btn-'+h.art+'.png':'/portrait.webp'} alt={h.name}/></picture></button>
   <b className="heroName">{h.name}</b>
-  <strong className="hpText">{you.hp} / {you.max}</strong>
-  <strong className="mpText">{you.mana} / {you.capacity}</strong>
+  <strong className="hpText">{Math.ceil(you.hp)} / {Math.round(you.max)}</strong>
+  <strong className="mpText">{Math.floor(you.mana)} / {Math.round(you.capacity)}</strong>
   <div className="rank"><i style={{width:100*you.xp/you.need+'%'}}/>等級 {you.level}</div>
   <span className="ability"><img src="/power.webp" alt="攻擊"/>{power-9} - {power+9}</span>
  </div>
