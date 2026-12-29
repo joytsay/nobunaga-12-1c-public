@@ -1,0 +1,50 @@
+name: Relay new game issues
+
+on:
+  issues:
+    types: [opened]
+  # Test the relay when installing or updating this workflow, without filing an issue.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/relay-game-issues.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  relay:
+    if: github.repository == 'joytsay/nobunaga-12-1c-public'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Record the event on the dedicated draft PR branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          set -euo pipefail
+          branch=automation/game-issue-events
+          if [[ "$EVENT" == issues && "$NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            key="issue-$NUMBER"
+          elif [[ "$EVENT" == push && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            key="check-$GITHUB_SHA"
+          else
+            exit 1
+          fi
+          # No checkout, no issue text. One immutable receipt per issue, even on retry.
+          endpoint="repos/joytsay/nobunaga-12-1c-public/contents/.github/game-events/$key.txt"
+          data=$(printf '%s\n' "$key" | base64 -w0)
+          for delay in 1 2 4 8 16; do
+            if gh api --silent --method PUT "$endpoint" -f branch="$branch" \
+                -f message="Relay $key" -f content="$data"; then
+              exit 0
+            fi
+            if [[ "$(gh api "$endpoint?ref=$branch" --jq '.content' | tr -d '\n')" == "$data" ]]; then
+              exit 0
+            fi
+            sleep "$delay"
+          done
+          echo "::error::Failed to relay $key"
+          exit 1
