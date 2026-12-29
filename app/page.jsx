@@ -234,7 +234,8 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  return <div className="campBackdrop"><section className="campBoard" aria-label="武將選擇">
  <div className="campTop"><button onClick={exit}><ChevronLeft size={15}/>{online?'大廳':'返回'}</button><b>信長之野望 12.1c</b><span><img src="/coin.webp" alt="金"/>{money}</span></div>
  <div className="campField">
- <div className="campMap"><img alt="" src="/encampment.webp"/>
+ <div className="campMap"><img alt="" src="/encampment.webp"/></div>
+ <div className="campMarks">
  <button className={'marker fort'+(neutral?'':' active')} aria-label="武將帳篷" onClick={()=>change(team)}>武將帳篷</button>
  <button className={'marker port'+(neutral?' active':'')} aria-label="中立港口" onClick={()=>select(heroes.find(a=>a.side===2).face)}>中立港口</button></div>
  <nav>{teams.map((n,t)=><button key={n} disabled={full[t]&&team!==t} onClick={()=>neutral?setTeam(t):change(t)} aria-pressed={team===t}><img className="emblem" src={emblem(t)} alt=""/>{n}{full[t]?'（已滿）':''}</button>)}</nav>
