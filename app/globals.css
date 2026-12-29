@@ -750,7 +750,7 @@ input::placeholder{color:#97a5b9}
 .muster .bronze{top:88%;left:11%;width:78%;height:3%;overflow:visible}
 .muster .bronze:before{content:'';position:absolute;inset:-108% -8%;background:url(/load-bar.webp) center/100% 100%;z-index:-1}
 .muster .bronze i{max-height:93%}
-@media(max-height:670px){.campReport{height:60px}.campReport>img{max-height:60px}.campActor{inset:30% 5% 1%}.campMap{height:50%}.campTop button{min-height:29px}.campField nav{top:3px}.campField nav button{min-height:30px}.greenRing{bottom:13%}}
+@media(max-height:670px){.campReport{height:60px}.campReport>img{max-height:60px}.campActor{inset:30% 5% 1%}.campMap,.campMarks{height:50%}.campTop button{min-height:29px}.campField nav{top:3px}.campField nav button{min-height:30px}.greenRing{bottom:13%}}
 .targetHint{position:absolute;top:23%;left:10%;width:80%;background:#0a0e16ee;border:2px ridge #a0854e;color:#ffdb80;font-weight:bold;min-height:39px;z-index:15}
 .orderGrid .glyph{touch-action:none;user-select:none;-webkit-touch-callout:none}
 
@@ -769,7 +769,7 @@ input::placeholder{color:#97a5b9}
  .briefStats strong{font-size:16px}
  .campReport{height:56px}
  .skillStrip button{min-height:25px}
- .campMap .marker{top:43%}
+ .campMarks .marker{top:43%}
  .deployRow{padding-block-start:2px}
 }
 .campActor canvas.campSpell{position:absolute;inset:0;pointer-events:none}
@@ -1014,3 +1014,9 @@ button.status:hover{color:#fff3cf}
 .orderGrid button,.store button,.store .pocket{transition:none}
 /* The field is square, so its map is too; on wide consoles it rises above the frame. */
 .battle .minimap{height:auto;aspect-ratio:1;top:auto;bottom:calc(41px - var(--deck));max-width:240px}
+.fieldRoster .team h3{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;font-size:16px;color:var(--theme)}
+.fieldRoster .team>div{height:38px}.fieldRoster .team>div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.leaveMatch{margin-top:10px;padding:9px 14px}
+.campMarks{position:absolute;inset:0 0 auto;height:47%;z-index:3;pointer-events:none}.campMarks .marker{pointer-events:auto}
+.campField{isolation:isolate}.campActor{z-index:2}.inspectUnit,.campTip{z-index:3}
+@media(max-height:670px){.campMarks{height:50%}}

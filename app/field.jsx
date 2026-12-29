@@ -9,6 +9,7 @@ export const press={fired:false}
 
 // One skill circle: tap casts at the automatic target; drag aims, the ring
 // distance sets the reach, and dragging back into the centre cancels.
+// A skill with nothing to aim goes off the moment it is pressed.
 function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
  const start=useRef(null),[drag,setDrag]=useState(null)
  const max=64
@@ -32,7 +33,9 @@ function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
   style={{...slot.art,'--a':angle+'deg'}} data-ring={outer?'outer':'inner'} aria-label={slot.key+' '+slot.name} data-tip={slot.tip}
   onPointerDown={e=>{
    if(e.button!==0)return
-   e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId)
+   e.preventDefault()
+   if(!slot.aimed){wheel.cast(slot.i,null);return}
+   e.currentTarget.setPointerCapture(e.pointerId)
    start.current={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,point:null};wheel.show(slot.i)
   }} onPointerMove={move} onPointerUp={e=>end(e,false)} onPointerCancel={e=>end(e,true)} onContextMenu={e=>e.preventDefault()}>
   {slot.seal}
