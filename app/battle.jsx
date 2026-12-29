@@ -6,7 +6,7 @@ import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusSta
 import {lanes,shield} from '../lib/arena'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
-import {enableAudio,sound,prepareAudio} from '../lib/sound'
+import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
 import {dusk} from '../lib/daylight'
 import Field,{BattleControls,press} from './field'
 import {mobileBrowser} from '../lib/device'
@@ -118,7 +118,9 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  observe.current.controls=touch?'touch':'keyboard'
  if(err)observe.current.camera='flat'
  useEffect(()=>{const timer=setTimeout(()=>introduce(false),2900);return()=>clearTimeout(timer)},[])
- useEffect(()=>{if(!waiting){drill?.ready(true);sound('muster',.84)}},[waiting])
+ useEffect(()=>{if(!waiting){drill?.ready(true);sound('muster',.84);const t=setTimeout(()=>sound('ready',.8),1300);return()=>clearTimeout(t)}},[waiting])
+ const cast=g.units.filter(u=>u.kind==='hero').map(u=>heroes[u.hero].name).join()
+ useEffect(()=>{castVoices(h.name,cast.split(','))},[h.name,cast])
  // W E R T labels show for a few seconds, then fade into each skill's current level.
  useEffect(()=>{if(waiting)return;const t=setTimeout(()=>showRanks(true),4500);return()=>clearTimeout(t)},[waiting])
  // Press and hold any button (without dragging) to read what it does.
@@ -154,7 +156,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   const gap=u=>Math.hypot(you.x-u.x,you.y-u.y)
   const enemy=g.units.filter(u=>u.hp&&u.t!==you.t&&!(u.kind==='base'&&shield(g,u.t))).sort((a,b)=>gap(a)-gap(b))[0]
   if(enemy)send('move',{x:enemy.x,y:enemy.y,target:enemy.id})
-  sound('select',.88)
+  sound('attack',.88)
  }
  const commands=useRef(); commands.current=send
  useEffect(()=>{
@@ -205,7 +207,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
     disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?1700:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
-  cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i});sound('select',.5)}
+  cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i})}
  }:null
  const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
  const gain=mods(g,you),power=Math.max(9,Math.round((you.atk+gain.atk)*(1+gain.atkp/100)))
