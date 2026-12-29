@@ -1,6 +1,6 @@
 # 《信長之野望》12.1c 網頁版
 
-第 12 版的可攜式原始碼。玩家以暱稱加入兩隊各五人的戰局，也可以進入演武場，由九位電腦武將陪練。武將帳篷提供織田軍 7 位和聯合軍 10 位專屬武將，港口提供 6 位共同可選的中立武將。選角可預覽模型和動作。部分技能與特效為網頁版近似實作。專案收尾與交付規則見 AGENTS.md。
+第 12 版的可攜式原始碼。玩家以暱稱加入兩隊各五人的戰局，也可以進入演武場，由九位電腦武將陪練。共 66 位武將：武將帳篷提供織田軍 22 位和聯合軍 25 位專屬武將，港口提供 19 位共同可選的中立武將。其中 23 位取自 12.1c，43 位取自 P17.0C2 地圖。選角可預覽模型和動作。部分技能與特效為網頁版近似實作。專案收尾與交付規則見 AGENTS.md。
 參考資料url: [信長之野望P資料站](https://sites.google.com/view/war3nobu/)、[refrozen（Warcraft III: The Frozen Throne 1.26a 逆向工程，Apple Silicon）](https://github.com/retronative/refrozen)
 
 ## 本機啟動
@@ -38,6 +38,7 @@ npm start
 - `app/` 包含 React 介面與房間 API。
 - `lib/` 包含 Three.js 戰場、人物骨架、軟體繪圖、遊戲規則與音效。
   - `lib/particles.js` 是 GPU 粒子批次，`lib/ultimates.js` 是各絕招的 3D 特效。不支援 WebGL 時改用 `lib/skillfx.js` 的 2D 特效，選角預覽也使用 2D 特效。
+  - `lib/map121.js` 與 `lib/map170.js` 是兩版地圖的武將資料。`lib/moves.js` 定義 P17 技能規則，`lib/craft.js` 負責執行。`scripts/map170/` 是由地圖產生資料與模型的工具。
 - `public/` 包含 GLB、貼圖、介面與音訊。
 - `drizzle/` 包含 D1 結構。玩家資料和本機資料庫不隨專案提供。
 - `server/` 與 `src/ohmygame/` 包含演武模擬器和 SDK。

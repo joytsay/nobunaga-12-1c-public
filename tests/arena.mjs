@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import {action,advance,view,shield,migrateRoom,lanes} from '../lib/arena.js'
 import {heroes,canJoin} from '../lib/heroes.js'
-assert.equal(heroes.length,23)
-assert.equal(new Set(heroes.map(h=>h.face)).size,23)
+assert.equal(heroes.length,66)
+assert.equal(new Set(heroes.map(h=>h.face)).size,66)
 let s={players:[],game:null},now=1000
 function doIt(n,type,params={}){return action(s,'id'+n,{type,...params},now)}
 for(let i=0;i<10;i++)assert(!doIt(i,'login',{name:'甲'+i}))
