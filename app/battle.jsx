@@ -2,8 +2,10 @@
 import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
 import {mods,wears} from '../lib/craft'
-import {heroes,portrait,items,teams,skillLevel,itemCD,emblem,stackLimit,bonusStats,skillsOpen} from '../lib/heroes'
+import {heroes,portrait,teams,skillLevel,emblem,bonusStats,skillsOpen} from '../lib/heroes'
+import {items,shelfNames,quote,refusal,resale,itemTimer} from '../lib/gear'
 import {lanes,shield} from '../lib/arena'
+import {world} from '../lib/atlas'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
@@ -56,11 +58,26 @@ function Muster({info,loaded}){
  </section>
 }
 function art(col,row){return {backgroundPosition:(col*100/3)+'% '+(row*50)+'%'}}
-// New gear has no sprite in loot.webp; draw a lacquered seal instead.
-const gearTint=['','','','','150,180,210','140,110,230','230,230,240','200,150,90','220,60,60']
-function itemIcon(i){
- if(i<4)return {className:'pocket hasItem',style:art(i,0)}
- return {className:'sigil gearSeal',style:{background:'radial-gradient(ellipse at 48% 60%,rgba('+gearTint[i]+',.55),#08090b 81%)',color:'rgb('+gearTint[i]+')'},children:<span className="seal" aria-hidden="true">{items[i][0].slice(-2)}</span>}
+// Icons of all items in one sheet, twelve to a row.
+const iconRows=Math.ceil((Math.max(...items.map(q=>q.icon))+1)/12)
+const itemArt=i=>({backgroundImage:'url(/gear.webp)',backgroundSize:'1200% '+iconRows*100+'%',backgroundPosition:items[i].icon%12/11*100+'% '+Math.floor(items[i].icon/12)/(iconRows-1)*100+'%'})
+const itemNote=i=>{const q=items[i];return q.name+'　'+q.text+(q.c&&(q.mana||q.cd)?'　'+[q.mana?'法力 '+q.mana:'',q.cd?'冷卻 '+q.cd+' 秒':''].filter(Boolean).join('、'):'')}
+// The merchants: shelves on top, what they sell below. Crafted goods show their parts.
+function Store({you,tick,paused,send,close}){
+ const [shelf,browse]=useState(0),[open,look]=useState(null)
+ const have=i=>you.bag.some(q=>q?.i===i)
+ return <aside className="frame store"><div className="head"><h3>軍備商店</h3><b className="purse">{you.coins} 金</b><button aria-label="關閉商店" onClick={close}><X/></button></div>
+  <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||items[q.i].keep} title={itemNote(q.i)+(items[q.i].keep?'':'　點一下賣出，得 '+resale(q)+' 金')} aria-label={'賣出'+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
+  <div className="shelfRow" role="tablist">{shelfNames.map((name,i)=><button key={name} role="tab" aria-selected={shelf===i} onClick={()=>{browse(i);look(null)}}>{name}</button>)}</div>
+  <div className="shelf">{items.map((q,i)=>{
+   if(q.shelf!==shelf)return null
+   const {cost}=quote(you.bag,i),no=refusal(you,i,tick)
+   return <div key={i} className={'item'+(no?' out':'')}>
+    <button className="itemInfo" aria-expanded={open===i} title={itemNote(i)} onClick={()=>look(open===i?null:i)}><i className="pocket" style={itemArt(i)}/><span>{q.name}<small>{q.text}</small>{q.c&&(q.mana>0||q.cd>0)&&<small className="dim">{q.mana>0&&'法力 '+q.mana+'　'}{q.cd>0&&'冷卻 '+q.cd+' 秒'}</small>}
+     {q.parts.length>0&&<small className="parts">{q.parts.map((k,n)=><em key={n} className={have(k)?'got':''}>{items[k].name} {items[k].cost}</em>)}{q.scroll>0&&<em>製作單 {q.scroll}</em>}</small>}</span></button>
+    <button className="buyItem" aria-label={'購買'+q.name} title={no||'購買'} disabled={paused||!!no} onClick={()=>send('buy',{i})}><b>{cost} 金</b>{no&&no!=='金錢不足'&&<small>{no}</small>}</button>
+   </div>})}</div>
+ </aside>
 }
 // Missing Warcraft base-game icons are represented by a short skill seal.
 function skillArt(s){
@@ -105,7 +122,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  // target -1 is the Warcraft III attack command (A, then left click).
  function aimAt(x,y,id){
   if(target==null)return
-  if(target<0)send('move',{x,y,target:Number.isSafeInteger(id)?id:null})
+  if(target<0)send('move',{x,y,target:Number.isSafeInteger(id)?id:null,hunt:true})
+  else if(target>=10)send('use',Number.isSafeInteger(id)?{i:target-10,x,y,target:id}:{i:target-10,x,y})
   else{send('cast',Number.isSafeInteger(id)?{i:target,x,y,target:id}:{i:target,x,y})}
   targetSkill(null);aim(null)
  }
@@ -114,10 +132,21 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  const self=useRef();self.current=you
  const aimed=i=>{const s=skillLevel(self.current,i);return !s.passive&&s.rng>0}
 
+ // Items sit in slots 1 to 6. The ones that need a target wait for a click, as skills do;
+ // on touch only those that need a place do, the rest pick the nearest target.
+ function useItem(n){
+  const u=self.current,q=u.bag[n],it=q&&items[q.i]
+  if(!it?.c)return
+  train(false);set(false)
+  if(it.t!=='self'&&u.itemReady&&(!touch||it.t==='point'||it.t==='line')){clearHold();aim(null);targetSkill(10+n);return}
+  targetSkill(null);commands.current('use',{i:n})
+ }
  const paused=!!drill?.paused
  observe.current.controls=touch?'touch':'keyboard'
  if(err)observe.current.camera='flat'
  useEffect(()=>{const timer=setTimeout(()=>introduce(false),2900);return()=>clearTimeout(timer)},[])
+ // A match opens on the skill to learn first.
+ useEffect(()=>{if(!waiting&&you.points>0&&!you.ranks.some(Boolean))train(true)},[waiting])
  useEffect(()=>{if(!waiting){drill?.ready(true);sound('muster',.84);const t=setTimeout(()=>sound('ready',.8),1300);return()=>clearTimeout(t)}},[waiting])
  const cast=g.units.filter(u=>u.kind==='hero').map(u=>heroes[u.hero].name).join()
  useEffect(()=>{castVoices(h.name,cast.split(','))},[h.name,cast])
@@ -175,8 +204,8 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
    }
    if(shop||score)return
    if(k==='s'&&err)commands.current('hold')
-   const item={Digit1:0,Digit2:1,Digit3:2,Numpad7:0,Numpad8:1,Numpad4:2}[e.code]??('123'.includes(k)&&!e.code?Number(k)-1:null)
-   if(item!=null)commands.current('use',{i:item})
+   const item={Digit1:0,Digit2:1,Digit3:2,Digit4:3,Digit5:4,Digit6:5,Numpad7:0,Numpad8:1,Numpad4:2,Numpad5:3,Numpad1:4,Numpad2:5}[e.code]??('123456'.includes(k)&&!e.code?Number(k)-1:null)
+   if(item!=null){useItem(item);return}
    if(!touch&&k==='a'){e.preventDefault();clearHold();aim(null);targetSkill(-1);return}
    const slot=h.slots.find(({key})=>e.code==='Key'+key||(!e.code&&k===key.toLowerCase()))
    if(slot&&!slot.skill.passive){
@@ -194,7 +223,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   if(paused)return
   if(shop||score||upgrading){set(false);stats(false);train(false);return}
   let box=e.currentTarget.getBoundingClientRect()
-  let x=(e.clientX-box.left)/box.width*1600,y=(e.clientY-box.top)/box.height*1000
+  let x=(e.clientX-box.left)/box.width*world,y=(e.clientY-box.top)/box.height*world
   let id=e.target.closest('[data-id]')?.dataset.id
   if(target!=null){aimAt(x,y);return}
   send('move',{x,y,target:id?+id:null})
@@ -204,7 +233,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
    const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
    return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
-    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?1700:Math.max(you.range,Math.min(500,s.rng/3))}
+    disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?world*1.42:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
   cast:(i,p)=>{aim(null);send('cast',p?{i,x:Math.round(p.x),y:Math.round(p.y)}:{i})}
@@ -212,7 +241,6 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  const crew=g.units.filter(a=>a.summoner===you.id&&a.hp>0)
  const gain=mods(g,you),power=Math.max(9,Math.round((you.atk+gain.atk)*(1+gain.atkp/100)))
  const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
- const gear=items.map((_,i)=>i).filter(i=>i>2&&you.bag[i])
  return <div ref={root} className={'battle'+(touch&&!err?' mobilePlay':'')}>
  {tip&&<div className="pressTip" role="tooltip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>}
  {crew.length>0&&target==null&&!g.winSide&&<div className={'squadBar'+(squad?' active':'')}>
@@ -220,11 +248,11 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   {squad&&<><button onClick={()=>{send('squad',{ids:squad,follow:true});selectSquad(null);sound('order',.8)}} title="部隊回到武將身邊跟隨"><Footprints/>跟隨</button><button aria-label="取消指揮" title="取消指揮" onClick={()=>selectSquad(null)}><X/></button></>}
   {squad&&<small>{touch?'點地面移動、點敵軍攻擊':'右鍵下令 · 左鍵拖曳框選'}</small>}
  </div>}
- {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
+ {target!=null&&<button className="targetHint" onClick={cancelTarget}>{target<0?'攻擊':target>=10?you.bag[target-10]&&items[you.bag[target-10].i].name:h.skills[target].name} · {touch?'點選地面施放　× 取消':'左鍵選目標 · 右鍵取消'}</button>}
  {waiting&&<Muster info={info} loaded={loaded}/>}
  <header><button aria-label={drill?'離開單機試玩':'大廳'} onClick={back}><Users/>{drill?'離開':'大廳'}</button><span className="blue"><img className="emblem" src={emblem(0)} alt=""/>織田軍 {g.score[0]}</span><button className="clock" title="查看戰績" onClick={()=>stats(!score)}><img src={dusk(g.tick)>.5?'/moon.webp':'/sun.webp'} alt=""/>{clock(g.tick)}</button><span className="red">{g.score[1]} 聯合軍<img className="emblem" src={emblem(1)} alt=""/></span><button className="speaker" aria-label={audible?'關閉戰場音效':'開啟戰場音效'} title={audible?'關閉戰場音效':'開啟戰場音效'} onClick={audioToggle}>{audible?<Volume2/>:<VolumeX/>}</button><button onClick={guide} aria-label="遊戲指南"><BookOpen/><span>指南</span></button></header>
  <div className="ground">{!err?<Field attack={attack} alive={you.hp>0} onLoad={load} paused={paused} waiting={waiting} training={!!drill} observe={observe} preview={target??preview} target={target} squad={squad} selectSquad={selectSquad} aimAt={aimAt} cancelTarget={cancelTarget} touch={touch} wheel={wheel} toggleTouch={toggleTouch} info={info} send={send} blocked={!!(waiting||paused||shop||score||upgrading||overlay||g.winSide)} dismiss={()=>{set(false);stats(false);train(false)}} failed={msg=>fail(msg||'context')}/>:<><button className="retry3d" onClick={()=>fail('')}>{err==='no-webgl'?'瀏覽器未啟用 WebGL 2':'3D 載入中斷'} · 重試 3D</button><div className="map" onClick={click} onContextMenu={click}>
- <svg className="paths" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+ <svg className="paths" viewBox={`0 0 ${world} ${world}`} preserveAspectRatio="none">
  {lanes.map((l,i)=><g key={i}><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#50443645" strokeWidth="62" strokeLinejoin="round" fill="none"/><polyline points={l.map(p=>p.x+','+p.y).join(' ')} stroke="#dfc49f65" strokeWidth="52" strokeLinejoin="round" fill="none"/></g>)}
  {you.hp>0&&<circle cx={you.x} cy={you.y} r={you.range} stroke="#e7faffb0" fill="#bde7ff0f" strokeDasharray="9 9" strokeWidth="2"/>}
  {g.effects.filter(e=>!e.motion||e.damage).map((e,i)=>{
@@ -271,20 +299,14 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
  {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
      Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}
  <div className={'orderGrid'+(ranked?' ranked':'')+(upgrading?' learning':'')}>
-  {[0,1,2].map(i=>{
-   const [name,,desc]=items[i],qty=you.bag[i],cd=you.itemReady[i]-g.tick
-   return <button key={i} title={name+'　'+desc} aria-label={qty?name+' × '+qty:'購買'+name}
-    className={'pocket bag'+i+(qty?' hasItem':'')} style={qty?art(i,0):undefined} disabled={paused||(qty>0&&cd>0)}
-    onClick={()=>{train(false);if(qty){set(false);send('use',{i})}else set(true)}}>
-    {qty>0&&<b>{qty}</b>}
-    {qty>0&&cd>0&&<b className="cooldown" style={{'--remain':cd/itemCD[i]*360+'deg'}}>{Math.ceil(cd/10)}</b>}
+  {you.bag.map((q,n)=>{
+   if(!q)return <button key={'g'+n} className={'pocket bag'+n} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
+   const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)
+   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)} aria-label={it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
+    onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>useItem(n)}>
+    {q.n!=null&&<b>{q.n}</b>}
+    {it.c&&cd>0&&<b className="cooldown" style={{'--remain':cd/Math.max(1,it.cd*10)*360+'deg'}}>{Math.ceil(cd/10)}</b>}
    </button>
-  })}
-  {[0,1,2].map(j=>{
-   const i=gear[j],more=j===2&&gear.length>3?gear.length-2:0
-   if(i==null)return <button key={'g'+j} className={'pocket bag'+(3+j)} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
-   const icon=itemIcon(i)
-   return <button key={'g'+j} {...icon} className={icon.className+' bag'+(3+j)} title={items[i][0]+'　'+items[i][2]+(more?'　（另有 '+(more-1)+' 件）':'')} aria-label={items[i][0]+'，已裝備'} disabled={paused} onClick={()=>{train(false);set(true)}}>{icon.children}{more>0&&<b>+{more-1}</b>}</button>
   })}
   {upgrading?(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max,locked=skillsOpen(you)
    return <button className="sigil attrCross cell4" disabled={paused||!you.points||full||locked}
@@ -294,18 +316,18 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   {upgrading?<button className="sigil trainSkill cancelLearn" aria-label="取消學習" title="取消學習（Esc）" onClick={()=>train(false)}><X/></button>
    :<button className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="學習技能" title={'學習技能（O）'+(you.points?'　可用點數 '+you.points:'　升級後獲得點數')} disabled={paused} style={art(3,1)} onClick={()=>{set(false);train(true)}}>{you.points>0&&<b>{you.points}</b>}</button>}
   {h.slots.map(({key,i},n)=>{
-   const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level
+   const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),fresh=!you.ranks[i],locked=you.level<s.level||fresh
    if(upgrading){
     const lvl=you.ranks[i],max=h.skills[i].cost.length,full=lvl>=max,next=h.skills[i].tips[lvl]||s.tip
     return <button key={s.id} className={'sigil glyph learnGlyph k'+n+(learnable(i)?' canTrain':'')} style={skillArt(s)}
      aria-label={'學習 '+key+' '+s.name} aria-keyshortcuts={key} disabled={paused||!learnable(i)}
-     title={key+' '+s.name+'　等級 '+lvl+'/'+max+(full?'　已滿級':locked?'　需 '+s.level+' 級':'　下一級：'+next)}
+     title={key+' '+s.name+'　等級 '+lvl+'/'+max+(full?'　已滿級':you.level<s.level?'　需 '+s.level+' 級':'　下一級：'+next)}
      onClick={()=>{send('learn',{i});if(you.points<=1)train(false)}}>
-     {seal(s)}<span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':locked?'Lv'+s.level:lvl+'/'+max}</span>
+     {seal(s)}<span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':you.level<s.level?'Lv'+s.level:lvl+'/'+max}</span>
     </button>
    }
-   const status=locked?'Lv'+s.level:s.passive?'被動':''
-   const label=key+' '+s.name+(s.passive?'（被動）':'')+(locked?'，等級 '+s.level+' 解鎖':'')
+   const status=you.level<s.level?'Lv'+s.level:fresh?'未學':s.passive?'被動':''
+   const label=key+' '+s.name+(s.passive?'（被動）':'')+(you.level<s.level?'，等級 '+s.level+' 解鎖':fresh?'，尚未學習':'')
    return <button className={'sigil glyph k'+n+(s.passive?' passive':'')+(locked?' locked':'')}
     key={s.id} style={skillArt(s)} aria-label={label} aria-keyshortcuts={s.passive?undefined:key}
     title={label+'　'+you.ranks[i]+' 級　'+s.tip+(s.passive?'':'　法力 '+s.cost)}
@@ -324,8 +346,7 @@ export default function Battle({info,send,back,guide,overlay,drill,observe}){
   {[1,2,3,5,6,7].map(n=><i key={'b'+n} className={'slotBlank cardBlank c'+n} aria-hidden="true"/>)}
  </div>
  </footer>
- {shop&&!g.winSide&&<aside className="frame store"><div className="head"><h3>軍備商店</h3><button aria-label="關閉商店" onClick={()=>set(false)}><X/></button></div>
- {items.flatMap(([name,cost,desc],i)=>[i===0&&<h4 key="g0" className="storeGroup">消耗品</h4>,i===3&&<h4 key="g3" className="storeGroup">常駐裝備</h4>,<button key={i} className="item" disabled={paused||you.coins<cost||(you.bag[i]||0)>=stackLimit(i)} onClick={()=>send('buy',{i})}><i {...itemIcon(i)}/><span>{name} · {you.bag[i]||0}/{stackLimit(i)}<small>{desc}</small></span><b>{(you.bag[i]||0)>=stackLimit(i)&&i>2?'已裝備':cost+' 金'}</b><Plus/></button>])}</aside>}
+ {shop&&!g.winSide&&<Store you={you} tick={g.tick} paused={paused} send={send} close={()=>set(false)}/>}
  {(score||!!g.winSide)&&<section className="veil"><div className="frame results"><div className="head"><h2>{!g.winSide?'戰況總覽':g.winSide===you.t+1?'我軍勝利':'我軍戰敗'}</h2>{!g.winSide&&<button onClick={()=>stats(false)}><X/></button>}</div>
  <div className="teams">{teams.map((n,t)=><div key={n}><h3 className={t?'blue':'red'}><img className="emblem" src={emblem(t)} alt=""/>{n}　{g.score[t]}</h3><small>玩家　　擊殺 / 陣亡 / 助攻</small>{g.units.filter(u=>u.kind==='hero'&&u.t===t).map(u=><button type="button" key={u.id} className={'result'+(ledger===u.id?' open':'')} title="查看擊殺明細" onClick={()=>openLedger(ledger===u.id?null:u.id)}><div>{playerName(info,u)}</div><b>{u.kills} / {u.deaths} / {u.assists||0}</b></button>)}</div>)}</div>
  {(()=>{const u=g.units.find(a=>a.id===ledger&&a.kind==='hero');return u?<Ledger g={g} info={info} u={u}/>:<p className="ledgerHint">點選玩家查看誰殺了誰</p>})()}

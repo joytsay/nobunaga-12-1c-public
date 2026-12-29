@@ -9,14 +9,14 @@ function parse(v){
  if(v&&typeof v==='object'){
   switch(v.type){
    case 'move':
-    if(Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:'move',x:v.x,y:v.y,target:Number.isSafeInteger(v.target)?v.target:null}
+    if(Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:'move',x:v.x,y:v.y,target:Number.isSafeInteger(v.target)?v.target:null,...(v.hunt===true?{hunt:true}:{})}
     break
    case 'drive':
     if(Number.isFinite(v.dx)&&Number.isFinite(v.dy))return {type:'drive',dx:v.dx,dy:v.dy}
     break
-   case 'use':case 'learn':case 'cast':case 'buy':
-    if(v.type==='cast'&&validIndex(v.i,4)&&Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:'cast',i:v.i,x:v.x,y:v.y,...(Number.isSafeInteger(v.target)?{target:v.target}:{})}
-    if(validIndex(v.i,{use:3,learn:5}[v.type]??items.length))return {type:v.type,i:v.i}
+   case 'use':case 'learn':case 'cast':case 'buy':case 'sell':
+    if((v.type==='cast'||v.type==='use')&&validIndex(v.i,v.type==='use'?6:4)&&Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:v.type,i:v.i,x:v.x,y:v.y,...(Number.isSafeInteger(v.target)?{target:v.target}:{})}
+    if(validIndex(v.i,{use:6,sell:6,learn:5}[v.type]??items.length))return {type:v.type,i:v.i}
     break
    case 'squad':
     return {type:'squad',follow:v.follow===true,...(Number.isFinite(v.x)&&Number.isFinite(v.y)?{x:v.x,y:v.y}:{}),...(Number.isSafeInteger(v.target)?{target:v.target}:{}),...(Array.isArray(v.ids)?{ids:v.ids.filter(Number.isSafeInteger).slice(0,12)}:{})}

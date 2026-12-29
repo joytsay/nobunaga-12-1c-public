@@ -38,7 +38,7 @@ npm start
 - `app/` 包含 React 介面與房間 API。
 - `lib/` 包含 Three.js 戰場、人物骨架、軟體繪圖、遊戲規則與音效。
   - `lib/particles.js` 是 GPU 粒子批次，`lib/ultimates.js` 是各絕招的 3D 特效。不支援 WebGL 時改用 `lib/skillfx.js` 的 2D 特效，選角預覽也使用 2D 特效。
-  - `lib/map121.js` 與 `lib/map170.js` 是兩版地圖的武將資料。`lib/moves.js`（P17）與 `lib/moves121.js`（12.1c）定義技能規則，`lib/craft.js` 負責執行。`scripts/map170/` 是由地圖產生資料與模型的工具。
+  - `lib/map121.js` 與 `lib/map170.js` 是兩版地圖的武將資料。`lib/moves.js`（P17）與 `lib/moves121.js`（12.1c）定義技能規則，`lib/craft.js` 負責執行。`lib/atlas.js` 是戰場尺寸與三路座標，取自 12.1c 地圖。`scripts/map170/` 是由地圖產生資料與模型的工具。
 - `public/` 包含 GLB、貼圖、介面與音訊。
 - `drizzle/` 包含 D1 結構。玩家資料和本機資料庫不隨專案提供。
 - `server/` 與 `src/ohmygame/` 包含演武模擬器和 SDK。
