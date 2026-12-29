@@ -36,10 +36,10 @@ const cast=(skill,o={})=>({f:{skill,t:0,from:1,hits:[{x:760,y:500,damage:9},{x:8
 let most=0,silent=[]
 const cost=[]
 // Every castable 12.1c skill but seven that the map leaves bare.
-assert.deepEqual(heroes.filter(h=>!h.legion).flatMap(h=>h.skills).filter(s=>!s.passive&&!data.skills[s.id]).map(s=>s.id).sort(),['A006','A00K','A01I','A069','A0LH','A0LI','A0MC'])
+assert.deepEqual(heroes.filter(h=>!h.legion).flatMap(h=>h.skills).filter(s=>!s.passive&&!data.skills[s.id]).map(s=>s.id).sort(),['qb01P','qe01W'])
 for(const small of [false,true]){
  const scene=new Scene(),stage=warStage(scene,data,new Texture(),small)
- assert.equal(stage.add(cast('A006')),false,'a skill without art in the map keeps its drawn one')
+ assert.equal(stage.add(cast('qe01W')),false,'a skill without art in the map keeps its drawn one')
  for(const id of Object.keys(data.skills)){
   const q=cast(id)
   assert(stage.add(q),id);camera.position.copy(q.p).add(new Vector3(0,13,12));camera.lookAt(q.p)
@@ -79,5 +79,5 @@ console.log('Verified '+data.fx.length+' original effects for '+Object.keys(data
 // In battle the original art is tried before any drawn or particle version.
 {const {effectsKit}=await import('../lib/actionfx.js'),log=[],stub=(name,has)=>({has:()=>has,add:q=>{log.push(name+q.f.skill);return has},update(){},clear(){},dispose(){}})
  const kit=effectsKit(new Scene(),false,false,stub('gpu ',true),{...stub('war ',true),add:q=>{const ok=!!data.skills[q.f.skill];log.push((ok?'war ':'none ')+q.f.skill);return ok}})
- const at2=new Vector3(43,0,27);kit.strike({type:3,skill:'pA0H3',x:760,y:500,a:780,b:500,end:9},at2,0);kit.strike({type:3,skill:'A006',x:760,y:500,a:780,b:500,end:9},at2,0)
- assert.deepEqual(log,['war pA0H3','none A006','gpu A006'])}
+ const at2=new Vector3(43,0,27);kit.strike({type:3,skill:'pA0H3',x:760,y:500,a:780,b:500,end:9},at2,0);kit.strike({type:3,skill:'qe01W',x:760,y:500,a:780,b:500,end:9},at2,0)
+ assert.deepEqual(log,['war pA0H3','none qe01W','gpu qe01W'])}

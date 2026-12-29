@@ -1,4 +1,4 @@
-// P17.0C and 12.1c skills: outcomes against the numbers in the map's tips and war3map.j.
+// P17.0C and 16.3B2 skills: outcomes against the numbers in the map's tips, war3map.j and the site's text.
 import assert from 'node:assert/strict'
 import {action,advance} from '../lib/arena.js'
 import {heroes,skillLevel} from '../lib/heroes.js'
@@ -99,62 +99,71 @@ for(const [name,id,want] of [['本願寺顯如','A0C2',null],['茶茶','A0C5',nu
 // Death clears every temporary effect.
 {const d=duel('三好長慶'),was=d.u.max;d.cast('A0RI');d.run(1);d.u.hp=1;d.u.next=1e9;d.v.stun=0;d.u.buffs.push({id:'z',tag:'-',end:1e9,at:d.g.tick,by:d.v.id,dot:999});d.run(12);assert.equal(d.u.hp,0);assert.deepEqual(d.u.buffs,[]);assert.equal(d.u.max,was)}
 
-// 12.1c, against the 12.1c AI map: ability table, unit table and war3map.j.
+// The 23 heroes with 16.3B2 rules: outcomes against the site's text.
 const bare=(name,o)=>{const d=still(duel(name,o));d.u.next=1e9;const send=d.cast;d.cast=function(...a){d.u.casting=0;return send.apply(this,a)};return d}
-const stats=d=>mods(d.g,d.v),own=d=>mods(d.g,d.u)
-{const d=bare('織田信長',{gap:200});d.cast('A05G');near(d.lost(),200,0,'遠雷遙')}
-{const d=bare('織田信長');d.v.stun=0;d.cast('A04O');assert.equal(d.v.stun-d.g.tick,10);assert.equal(own(d).atk,50);d.run(20);near(d.lost(),180,20,'厄災之棘 two waves');assert(d.u.hold<=d.g.tick);d.run(6);assert.equal(own(d).atk,0)}
-{const d=bare('織田信長');d.cast('A0JJ');assert(own(d).immune&&own(d).disarm);d.run(80);near(d.lost(),2000,60,'障壁深紅')}
-{const d=bare('服部半藏',{gap:120});d.cast('A07S');near(d.lost(),100,0,'勾鎖鐮');near(d.v.x-d.u.x,18,1,'勾鎖鐮 drags him in')}
-{const d=bare('服部半藏');d.cast('A04L');const c=d.g.units.filter(a=>a.summoner===d.u.id);assert.equal(c.length,1);assert.equal(c[0].atk,0);assert.equal(c[0].max,d.u.max);assert.equal(mods(d.g,c[0]).taken,150)}
-{const d=bare('服部半藏');d.cast('A04J');assert(own(d).invul&&own(d).veil);d.send('move',{x:200,y:200});d.run(28);near(d.u.x,800,1,'隱斬 stays put');d.run(3);near(d.lost(),900,420,'隱斬')}
-{const d=bare('服部半藏');d.cast('A0LI');assert(own(d).veil);assert.equal(own(d).ms,10);assert.equal(own(d).evade,5)}
-{const d=bare('本多忠勝');d.u.buffs=[];d.cast('A0JD');d.u.hp=500;d.v.stun=0;d.v.level=6;const q=d.v;assert(!own(d).immune);q.casting=0
- const e=action(d.s,'p',{type:'sync'},d.g.last);assert(!e);const h=d.u.hp;d.u.guard=0;assert.equal(own(d).absorb,1);assert.equal(own(d).as,-70);assert.equal(h,500)}
-{const d=bare('本多忠勝');d.cast('A026');near(own(d).as,125,0,'戰國最強');assert.equal(own(d).msf,60);d.run(146);assert.equal(own(d).as,0)}
-{const d=bare('前田利家');d.g.units=d.g.units.filter(a=>a.speed||a.kind==='base');d.cast('A08S');near(d.lost(),175,0,'本能之打擊');d.run(11);near(d.v.x-840,1000/3,2,'本能之打擊 throws him 1000')}
-{const d=bare('前田利家');d.cast('A08R');assert(stats(d).invul);assert.equal(d.lost(),0);d.run(13);near(d.lost(),350,8,'野生之斬擊')}
-{const d=bare('前田利家',{gap:120});d.cast('A0A9');assert.equal(own(d).atk,200);near(stats(d).ms,-50,0,'狂怒');assert.equal(d.lost(),0);d.cast('A0A9');near(d.lost(),350,0,'火鳳凰');d.cast('A0A9');near(d.lost(),350,0,'火鳳凰 rests 8 s');d.run(81);const q=d.v.hp;d.cast('A0A9');assert(q-d.v.hp===350)}
-{const d=still(duel('前田利家'));d.cast('A0A9',{target:undefined,x:undefined,y:undefined});assert.equal(own(d).atk,200)}
-{const d=bare('森蘭丸',{gap:150});d.cast('A0J0');assert.equal(d.lost(),0);d.run(38);near(d.lost(),180,18,'豪雷')}
-{const d=bare('森蘭丸',{rank:3});d.cast('A0J4',{target:undefined,x:1500,y:500});near(d.u.x-800,700/3,1,'順步 700')}
-{const d=duel('森蘭丸',{gap:100});assert.equal(own(d).multi,2)}
-{const d=bare('濃姬');d.u.hp=300;d.cast('A093');near(d.u.hp,500,0,'歸蝶之笑')}
-{const d=bare('濃姬',{gap:120});d.cast('A0IL');assert.equal(d.lost(),0);d.run(6);near(d.lost(),900,4,'一擊必殺')}
-{const d=bare('柳生宗嚴',{gap:90});d.cast('A097',{target:undefined,x:950,y:500});near(d.lost(),150,0,'浮舟');near(d.u.x,950,1,'浮舟 stops where it is aimed')}
-{const d=bare('柳生宗嚴');d.v.stun=0;d.cast('A006');assert(stats(d).invul&&own(d).invul);d.run(48);assert.equal(d.lost(),0);d.run(2);near(d.lost(),1300,4,'雙嵐陣')}
-{const d=duel('前田慶次');d.u.next=0;d.u.focus=d.v.id;d.run(12);assert(d.v.buffs.some(b=>b.dot===60)&&stats(d).as===12-40)}
-{const d=bare('明智秀滿',{gap:120});d.u.hp=200;d.u.mana=600;d.cast('A0IE');const m=d.u.mana;d.run(81);near(d.lost(),45*16,60,'吸魂');assert(d.u.hp>=200+45*16&&d.u.mana>=m+160)}
-{const d=bare('明智秀滿',{gap:120});d.cast('A0IE');d.run(20);d.send('move',{x:700,y:500});const q=d.lost();d.run(30);assert(d.lost()<=q+45,'moving breaks 吸魂')}
-{const d=bare('明智秀滿');d.cast('A094');d.run(30);assert.equal(d.lost(),0);d.run(2);near(d.lost(),1250,4,'炎龍劍');assert(own(d).hit.length)}
-{const d=bare('明智光秀',{gap:200});d.cast('A0JO');d.run(62);near(d.lost(),85*6+12*5,45,'火焰雨')}
-{const d=bare('明智光秀',{gap:200});d.cast('A0JM');d.run(95);assert(d.lost()>85*4&&d.lost()<85*24,'本能寺 '+d.lost())}
-{const d=bare('佐佐木小次郎',{gap:190});d.cast('A04Z');near(d.lost(),100,0,'秘劍‧返');near(d.v.x,990,0,'返 waits');d.run(9);assert(Math.hypot(d.v.x-d.u.x,d.v.y-d.u.y)<30)}
-{const d=bare('佐佐木小次郎');d.cast('A03T');d.run(9);assert.equal(d.lost(),0);d.run(100);near(d.lost(),750+9*40,70,'地燕斬')}
-{const d=bare('宮本武藏',{gap:150});d.cast('A00P');d.run(20);near(d.lost(),100+3*100,12,'連環鋼破')}
-{const d=bare('宮本武藏',{gap:300});d.cast('A06P',{target:undefined,x:1090,y:500});assert.equal(d.u.x,800);d.run(5);assert(d.u.x>900&&d.u.x<1000&&own(d).invul);d.run(6);near(d.u.x,1090,12,'飛翔');near(d.lost(),900,4,'烈震斬')}
-{const d=bare('阿市',{gap:150});d.cast('A0A4');d.u.hp=100;d.run(16);near(d.lost(),650,4,'極光守護');assert.equal(d.u.hp,d.u.max)}
-{const d=bare('阿市',{gap:150});d.v.stun=0;d.cast('A0JY');d.v.stun=0;d.u.fields[0].from-=41;for(const p of d.s.players)p.seen=d.g.last;advance(d.s,d.g.last+100);assert.equal(d.v.stun-d.g.tick,35)}
-{const d=bare('望月千代女');d.cast('A0HE');const c=d.g.units.find(a=>a.summoner===d.u.id);assert.equal(c.max,1300);assert.equal(c.atk,60)}
-{const d=bare('望月千代女');d.cast('A0HF');d.run(20);near(d.u.x,800,8,'煙霧彈 waits');d.run(12);const b=d.g.units.find(a=>a.kind==='base'&&a.t===d.u.t);assert(Math.hypot(d.u.x-b.x,d.u.y-b.y)<160,'煙霧彈 goes home')}
-{const d=bare('今川義元'),was=d.u.max;d.cast('A08Y');d.run(1);assert.equal(d.u.max,was+125);assert.equal(own(d).atk,25);assert.equal(own(d).skin,10)}
-{const d=bare('今川義元',{gap:100});d.cast('A00W');d.u.next=0;d.u.focus=d.v.id;d.run(14);near(d.lost(),d.u.atk+15,6,'炎');assert(d.g.effects.some(f=>f.motion==='fire')||d.lost()>0)}
-{const d=bare('百地三太夫',{gap:200});d.cast('A01H');assert(stats(d).disarm&&stats(d).silence);d.v.hp-=1;d.cast('A020');d.run(3);assert(!stats(d).silence,'a blow wakes him')}
-{const d=bare('百地三太夫',{gap:150});d.cast('A02D',{target:undefined,x:820,y:500});d.run(30);assert.equal(d.lost(),0);d.v.x=880;d.run(2);near(d.lost(),200,4,'隱雷')}
-{const d=bare('百地三太夫',{gap:150});d.cast('A020');d.run(62);near(d.lost(),20*10*6,110,'暴風')}
-{const d=bare('風魔小太郎',{gap:120});d.cast('A09N');assert.equal(stats(d).ms,-100);d.run(16);near(d.lost(),90,6,'十八方手裏劍')}
-{const d=bare('風魔小太郎',{gap:20});d.cast('A028');d.run(20);near(d.lost(),160,45,'熾烈之徑');d.u.x=300;const q=d.lost();d.run(20);assert(d.lost()>q+80,'the fire stays behind')}
-{const d=bare('風魔小太郎',{gap:120});d.cast('A09E');d.run(29);assert.equal(d.lost(),0);d.run(6);near(d.lost(),800,8,'四方導雷')}
-{const d=bare('伊達政宗',{gap:120});d.cast('A0AD');near(d.lost(),200,0,'突擊');near(d.u.x-800,1000/3,1,'突擊 runs 1000')}
-{const d=bare('伊達政宗');d.cast('A09W');d.run(1);assert.equal(d.u.range,233);assert(own(d).gun&&own(d).alt)}
-{const d=bare('淺井長政',{gap:330});d.cast('A0I1');near(d.lost(),200,0,'瞬');assert(Math.hypot(d.u.x-d.v.x,d.u.y-d.v.y)<30)}
-{const d=bare('真田幸村'),was=d.u.max;d.cast('A01Y');d.run(1);assert.equal(d.u.max,was+300);assert.equal(own(d).as,100)}
-{const d=bare('雜賀孫市');d.cast('A0AC');assert.equal(own(d).atkp,200);const v0=d.u.speed;d.cast('A03K');d.run(1);assert.equal(own(d).atkp,0,'a new stance ends 三段');assert.equal(d.u.range,300);near(d.u.speed,v0/3,.5,'狙擊 walks at a third')}
-{const d=bare('霧隱才藏',{gap:120});d.cast('A0CO');d.run(60);near(d.lost(),120+20*6,40,'劇毒手裏劍')}
-{const d=bare('霧隱才藏',{gap:150});d.cast('A0L0',{target:undefined,x:1130,y:500});d.run(60);assert([400,800,1200].some(n=>Math.abs(d.lost()-n)<30),'迴旋手裏劍 '+d.lost());assert(!d.u.fields.length,'it comes back')}
-{const d=bare('霧隱才藏');d.cast('A0CN');assert.equal(d.g.units.filter(a=>a.summoner===d.u.id).length,9)}
+const stats=d=>mods(d.g,d.v),own=d=>mods(d.g,d.u),crew=d=>d.g.units.filter(a=>a.summoner===d.u.id&&a.hp>0)
+const apart=d=>Math.hypot(d.u.x-d.v.x,d.u.y-d.v.y)
+{const d=bare('織田信長',{gap:200});d.cast('qc01W');near(d.lost(),200,0,'邪牙')}
+{const d=bare('織田信長');d.v.stun=0;d.cast('qc01E');assert.equal(d.v.stun-d.g.tick,11);near(d.lost(),150,0,'厄災之棘');assert.equal(own(d).atk,12+30);d.run(81);assert.equal(own(d).atk,12)}
+{const d=bare('織田信長');d.cast('qc01T');assert(own(d).immune&&own(d).disarm);d.run(75);near(d.lost(),350*7,60,'障壁深紅')}
+{const d=bare('服部半藏',{gap:120});d.v.buffs=[{id:'x',tag:'+',end:1e9,at:0,by:d.v.id,immune:1}];d.cast('qb01E');near(d.lost(),100,0,'勾鎖鐮 ignores immunity');near(d.v.x-d.u.x,18,1,'勾鎖鐮')}
+{const d=bare('服部半藏',{rank:4});d.cast('qb01W');assert.equal(crew(d).length,4);assert.equal(crew(d)[0].atk,0)}
+{const d=bare('服部半藏');d.cast('qb01T');assert(own(d).invul);d.run(45);assert(d.lost()>=75*4,'隱斬 '+d.lost())}
+{const d=bare('服部半藏',{rank:4});d.cast('qb01P');assert(own(d).veil);assert.equal(own(d).ms,20);assert.equal(own(d).hit[0].rule.d,345)}
+{const d=bare('本多忠勝');d.cast('qa07T');near(own(d).as,45.45,.1,'戰國最強');d.u.hp=300;d.cast('qa07P');assert.equal(d.u.hp,300+Math.round(d.u.max*.08));near(own(d).as,45.45+120,.1,'奮起 doubled')}
+{const d=bare('本多忠勝');d.cast('qa07E');near(d.lost(),150,0,'赤雷擊');assert.equal(stats(d).ms,-75);assert.equal(stats(d).as,0)}
+{const d=bare('前田利家');d.g.units=d.g.units.filter(a=>a.speed||a.kind==='base');d.cast('qb02W');near(d.lost(),200,0,'衝擊槍');assert(d.v.x>950);assert.equal(stats(d).ms,-40)}
+{const d=bare('前田利家');d.cast('qb02E');near(d.lost(),180,0,'神現一擊');assert(d.u.x>d.v.x,'he comes out behind')}
+{const d=duel('前田利家');d.cast('qb02T');assert.equal(own(d).evade,80);d.u.casting=0;d.u.next=0;d.u.focus=d.v.id;d.run(9);assert(d.lost()>=d.u.atk+60,'狂怒 starts with five stacks')}
+{const d=bare('森蘭丸',{gap:150});d.cast('qc07W');near(d.lost(),200,0,'響雨');assert.equal(own(d).mdr,35);assert.equal(own(d).atkp,6)}
+{const d=bare('森蘭丸',{rank:3});d.cast('qc07E',{target:undefined,x:1500,y:500});near(d.u.x-800,650/3,1,'瞬步')}
+{const d=bare('森蘭丸');d.cast('qc07T');assert.equal(own(d).multi,4);assert.equal(own(d).atkp,-25);d.run(1);d.cast('qc07T');assert.equal(own(d).multi,0)}
+{const d=bare('濃姬',{gap:120});d.v.stun=0;const hit=()=>{d.u.cd=[0,0,0,0];const q=d.v.hp;d.v.stun=0;d.cast('qc02T');for(const p of d.s.players)p.seen=d.g.last;advance(d.s,d.g.last+500);near(q-d.v.hp,280,4,'灼熱爆裂投擲');return d.v.stun>d.g.tick};assert.deepEqual([hit(),hit(),hit()],[false,false,true])}
+{const d=bare('濃姬',{gap:150});d.cast('qc02P',{target:undefined,x:830,y:500});assert.equal(d.u.fields.length,3);d.run(12);assert.equal(d.lost(),0);d.v.x=850;d.run(2);near(d.lost(),1050,4,'隱雷 three mines')}
+{const d=bare('柳生宗嚴');d.cast('qh12W');near(d.lost(),4400,1,'神取');assert.equal(own(d).dr,5);assert.equal(own(d).regenp,3)}
+{const d=bare('柳生宗嚴',{gap:150});d.cast('qh12E');assert(stats(d).silence);assert.equal(own(d).as,35);assert(apart(d)<5)}
+{const d=bare('柳生宗嚴'),a=d.g.units.find(q=>q===d.v);d.cast('qh12P');assert.equal(own(d).hp,250);assert.equal(own(d).hit[0].rule.n,3);assert(a)}
+{const d=bare('前田慶次');d.cast('qg05W');assert.equal(own(d).as,40);assert.equal(own(d).ms,10);assert.equal(d.u.buffs[0].end-d.g.tick,200)}
+{const d=bare('前田慶次',{gap:650});d.v.stun=0;d.cast('qg05T');assert.equal(d.lost(),0);d.run(11);near(d.lost(),400,4,'瞬雷閃');assert(apart(d)<25,'瞬雷閃 crosses the map '+d.u.x+' '+d.u.y+' '+d.v.x+' '+d.v.y)}
+{const d=bare('明智秀滿',{gap:120});d.cast('qg02W');near(d.lost(),200,0,'蜃氣襲');const c=crew(d);assert.equal(c.length,1);assert.equal(c[0].mirror,d.v.hero);assert.equal(mods(d.g,c[0]).taken,200)}
+{const d=bare('明智秀滿');d.v.hp=590;d.cast('qg02T');assert.equal(d.v.hp,0)}
+{const d=bare('明智秀滿');d.cast('qg02T');near(d.lost(),450,0,'汰選斬擊');assert.equal(own(d).hit.at(-1).rule.p,50)}
+{const d=duel('明智秀滿');d.u.next=0;d.u.focus=d.v.id;d.run(30);assert.equal(crew(d).length,1,'鏡花水月 once in 20 s')}
+{const d=bare('明智光秀',{gap:200});d.u.chargeAt=1e9;d.cast('qg01E');d.run(19);assert.equal(d.lost(),0);d.run(2);near(d.lost(),200,4,'地焰召來')}
+{const d=bare('明智光秀',{gap:200});d.cast('qg01E');d.run(40);assert([320,440,560].some(n=>Math.abs(n-d.lost())<25),'血火共刃 '+d.lost());d.u.cd=[0,0,0,0];d.cast('qg01W');assert.equal(own(d).as,0)}
+{const d=bare('明智光秀');d.cast('qg01W');assert.equal(own(d).as,25)}
+{const d=bare('佐佐木小次郎');assert.equal(own(d).reach,100);d.cast('qh10W');assert(own(d).invul);d.run(11);near(d.lost(),150,4,'燕巢');assert.equal(own(d).crit.length,0);d.cast('qh10P');assert.equal(own(d).crit[0][1],1.5);assert.equal(own(d).as,175)}
+{const d=bare('佐佐木小次郎',{gap:125});d.cast('qh10E');near(d.lost(),100,0,'飛燕');d.cast('qh10P');near(apart(d),20,1,'嚴流 returns him')}
+{const d=bare('佐佐木小次郎');d.cast('qh10T');near(d.lost(),500+.28*20000,1,'滅剎夢霞')}
+{const d=bare('宮本武藏');d.cast('qh09W');assert(own(d).immune);d.run(25);near(d.lost(),450,16,'弧月斬')}
+{const d=bare('宮本武藏',{gap:150,rank:3});d.cast('qh09E');d.run(20);near(d.lost(),3*d.u.atk,12,'連環鋼破')}
+{const d=bare('宮本武藏',{gap:200});d.cast('qh09T');d.run(30);near(d.lost(),550,20,'飛翔烈震斬')}
+{const d=bare('阿市',{gap:200});d.v.stun=0;d.cast('qh05W');d.run(26);near(d.lost(),600*.35,4,'光鍊罰則');assert.equal(stats(d).ms,-100);assert.equal(own(d).skin,20)}
+{const d=bare('阿市',{gap:150});d.cast('qh05T');d.u.hp=100;const q=d.u.max;d.run(8);near(d.lost(),5000,4,'極光守護');near(d.u.hp,100+q*.35,12,'極光守護 heals')}
+{const d=bare('阿市',{gap:150});d.cast('qh05R');near(d.lost(),100+2*(32+3.4*11),1,'神助一擊')}
+{const d=bare('望月千代女',{gap:200});d.cast('qe04W');assert.equal(d.lost(),0,'飛襲令 needs the hound');d.cast('qe04P');assert.equal(crew(d).length,1);d.u.cd=[0,0,0,0];d.cast('qe04W');near(d.lost(),100,0,'飛襲令');assert(Math.hypot(crew(d)[0].x-d.v.x)<20);d.cast('qe04T');assert.equal(mods(d.g,crew(d)[0]).mdr,90);assert.equal(own(d).atkp,50)}
+{const d=bare('今川義元');assert.equal(own(d).skin,16);assert.equal(own(d).multi,2);d.cast('qe03W');assert(own(d).immune);d.cast('qe03T');d.run(40);assert(crew(d).length>=4,'虛張聲勢')}
+{const d=bare('今川義元',{gap:100});d.cast('qe03E');d.u.next=0;d.u.focus=d.v.id;d.run(14);near(d.lost(),d.u.atk+5+40,8,'烈焰箭')}
+{const d=bare('菊姬'),a=28+2.85*11;d.cast('qd11W');near(d.lost(),200+a,1,'櫻雨');d.u.kills=2;near(own(d).agi,6,0,'繼血')}
+{const d=bare('菊姬');d.u.hp=100;d.cast('qd11E');d.run(50);near(d.u.hp,100+35*5,40,'調息')}
+{const d=bare('菊姬'),a=28+2.85*11;const w=d.u.mana;for(let i=0;i<3;i++)d.cast('qd11T');near(d.lost(),3*a*1.25,3,'鴉襲 three times');assert.equal(w-d.u.mana,190);assert.match(d.send('cast',{i:d.slot('qd11T'),target:d.v.id}),/無法|冷卻/)}
+{const d=duel('菊姬'),a=28+2.85*11;d.u.buffs=[];d.v.buffs=[{id:'grudge'+d.u.id,tag:'-',end:1e9,at:0,by:d.u.id,mark:1,foe:1}];d.u.next=0;d.u.focus=d.v.id;d.run(12);assert(d.lost()>=d.u.atk+a*1.4-20,'截殺術 '+d.lost()+' '+d.u.atk+' '+a);assert(!d.v.buffs.some(b=>b.mark))}
+{const d=bare('百地三太夫',{gap:30});d.cast('qe01W');near(d.lost(),200,0,'感官破壞');assert.equal(stats(d).miss,60)}
+{const d=bare('百地三太夫',{gap:150});d.cast('qe01T');d.run(62);near(d.lost(),200*5.5,110,'暴風')}
+{const d=bare('百地三太夫');d.cast('qe01P');assert(own(d).veil&&own(d).disarm);d.run(41);d.cast('qe01P');assert(!own(d).veil);d.g.units.push({...d.g.units[0],id:999,kind:'foot',t:d.v.t,x:d.u.x+20,y:d.u.y,hp:1,max:1000,speed:96,atk:0,next:1e9});d.u.hp=100;d.u.next=0;d.u.focus=999;d.run(8);near(d.u.hp,160,14,'血化裝 feeds on the fallen')}
+{const d=bare('風魔小太郎',{gap:120});d.cast('qd02W');assert.equal(crew(d)[0].mirror,d.v.hero);assert.equal(mods(d.g,crew(d)[0]).taken,250);for(const a of crew(d))a.hp=0;d.cast('qd02R');assert.equal(stats(d).ms,-100);d.run(16);near(d.lost(),90,12,'十八方手裏劍')}
+{const d=bare('風魔小太郎',{gap:120});d.cast('qd02T');d.run(45);near(d.lost(),700,28,'四方導雷')}
+{const d=bare('伊達政宗',{gap:120});d.cast('qd04W',{target:undefined,x:950,y:500});near(d.lost(),100,0,'踏火無痕');near(d.u.x,950,1,'踏火無痕')}
+{const d=bare('伊達政宗');d.cast('qd04T');d.run(1);assert.equal(d.u.range,267);assert(own(d).gun&&own(d).sure)}
+{const d=bare('淺井長政',{gap:330});d.cast('qd08E');near(d.lost(),100,0,'閃瞬');assert.equal(d.v.mana,900);assert(apart(d)<30);assert.equal(own(d).atk,15,'活心．魂')}
+{const d=bare('真田幸村'),was=d.u.max;d.cast('qd06T');d.run(1);assert.equal(d.u.max,was+400);near(own(d).as,50,.1,'日本第一武士');assert.equal(own(d).ms,30)}
+{const d=bare('織田信長',{gap:30});d.v.hero=byName('真田幸村').face;d.cast('qc01W');assert.equal(d.lost(),200);const e=bare('森蘭丸',{gap:30});e.v.hero=byName('真田幸村').face;e.cast('qc07R');near(e.lost(),25,0,'心眼')}
+{const d=bare('雜賀孫市');d.cast('qd01W');d.run(1);assert.equal(d.u.range,283);d.cast('qd01E');assert.equal(crew(d).length,2);assert.equal(crew(d)[0].max,500);d.cast('qd01T');assert.equal(own(d).atkp,200)}
+{const d=bare('霧隱才藏',{gap:60});d.v.stun=0;d.cast('qe05W');for(const p of d.s.players)p.seen=d.g.last;advance(d.s,d.g.last+1200);assert(d.v.stun>d.g.tick,'死亡守衛');d.run(60);near(d.lost(),5*(20+1.3*(28+3*11)),30,'死亡守衛 strikes five times')}
+{const d=bare('霧隱才藏');d.v.buffs=[{id:'x',tag:'+',end:1e9,at:0,by:d.v.id,immune:1}];d.cast('qe05R');near(d.lost(),150,0,'影躍 bites immune targets harder')}
+{const d=bare('霧隱才藏');d.cast('qe05T');assert(own(d).veil);assert.equal(own(d).ms,50);assert.equal(own(d).hit.find(r=>r.rule.once).rule.d,650)}
 
-{const d=bare('織田信長',{gap:200}),shell={id:'A0JD',tag:'+',end:1e9,at:0,by:d.v.id,absorb:1};d.v.hp=1000;d.v.buffs=[{...shell}];d.cast('A05G');near(d.v.hp,1200,0,'毫髮無傷 turns a spell into life')
+{const d=bare('織田信長',{gap:200}),shell={id:'qa07W',tag:'+',end:1e9,at:0,by:d.v.id,absorb:1};d.v.hp=1000;d.v.buffs=[{...shell}];d.cast('qc01W');near(d.v.hp,1200,0,'毫髮無傷 turns a spell into life')
  d.u.next=0;d.v.x=840;d.v.hp=1000;d.u.focus=d.v.id;d.run(12);near(d.v.hp,1000,8,'毫髮無傷 stops blows')}
 
 // Every active at every rank: finite results and bounded state while it plays out.

@@ -139,7 +139,7 @@ function verifyGpu(casts,pulses){
    assert.equal(gpu.batch.count+gpu.crystals.count,0,'Particles outlive '+name)
   }
   // A full meteor barrage over a crimson vortex must stay within the budget.
-  const barrage=pulses.filter(f=>f.skill==='A0JM'||f.skill==='A0JJ').map(f=>visual(f,place(f.x,1.15,f.y),place(f.a,.18,f.b),(f.end-pulses.find(x=>x.skill===f.skill).end)/10))
+  const barrage=pulses.filter(f=>f.skill==='qg01T'||f.skill==='qc01T').map(f=>visual(f,place(f.x,1.15,f.y),place(f.a,.18,f.b),(f.end-pulses.find(x=>x.skill===f.skill).end)/10))
   if(!preview){
    for(const q of barrage)gpu.add(q)
    for(let now=0;now<10;now+=.1){gpu.update(now,camera);assert(gpu.batch.count<=gpu.batch.capacity);most=Math.max(most,gpu.batch.count)}
@@ -149,7 +149,7 @@ function verifyGpu(casts,pulses){
  }
  assert.equal(kinds.size,25)
  // 迷蹤步 shares its kind with 煙霧彈 but keeps the lighter 2D art.
- for(const skill of ['A0J7','A01I'])assert(!onGpu(visual({skill,preview:true},new Vector3(),new Vector3(),0)))
+ for(const skill of ['qh12T','qb01P'])assert(!onGpu(visual({skill,preview:true},new Vector3(),new Vector3(),0)))
  console.log('Verified '+kinds.size+' GPU spell families, peak '+most+' particles.')
 }
 
@@ -194,7 +194,7 @@ export function verifyEffects(casts,pulses){
   }
   // Overlap every meteor pulse at its real cadence. Exactly one terrain
   // light should serve the whole barrage and switch off after the last hit.
-  const shower=pulses.filter(f=>f.skill==='A0JM')
+  const shower=pulses.filter(f=>f.skill==='qg01T')
   const scene=new Scene(),fx=effectsKit(scene,false,true)
   const camera=new PerspectiveCamera(45,16/9,.08,310)
   const center=position(shower[0].a,.18,shower[0].b)

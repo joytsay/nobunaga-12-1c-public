@@ -13,7 +13,7 @@ const read=f=>readFileSync(f,'utf8')
 const put=(f,s)=>writeFileSync(resolve(out,f),s)
 for(const name of ['app','lib','vendor'])mkdirSync(resolve(out,name))
 for(const name of ['canvas','server','src/ohmygame','ohmygame.json'])cpSync(name,resolve(out,name),{recursive:true})
-for(const name of readdirSync('public'))if(/\.(json|txt|png|webp|mp3|svg|glb)$/.test(name))cpSync('public/'+name,resolve(out,name))
+for(const name of readdirSync('public'))if(/\.(json|txt|png|webp|mp3|svg|glb)$/.test(name)&&!/^(voice|cry)-/.test(name))cpSync('public/'+name,resolve(out,name))
 const icons=new Set()
 for(const name of ['page','battle','field']){
  let text=read('app/'+name+'.jsx')

@@ -84,7 +84,7 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  v.hp=10
  assert.equal(action(s,'A',{type:'cast',i:0},100),undefined)
  assert.equal(u.level,2)
- assert.equal(u.mana,276+72-100)
+ assert.equal(u.mana,276+72-80)
  assert.equal(u.points,1)
  assert.equal(action(s,'A',{type:'learn',i:1},100),undefined)
  assert.equal(u.points,0)
@@ -107,15 +107,15 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  s.game.effects=[];u.next=999
  u.ranks[1]=2
  assert.equal(action(s,'A',{type:'cast',i:1},100),undefined)
- assert.equal(u.mana,96)
- assert.equal(v.hp,v.max)
- assert.equal(v.stun,13)
- assert.equal(u.cd[1],251) // the map's own 25 s at every rank
- assert.equal(u.buffs.find(b=>b.atk)?.atk,80)
+ assert.equal(u.mana,276-145)
+ assert.equal(v.max-v.hp,250)
+ assert.equal(v.stun,15)
+ assert.equal(u.cd[1],251) // 25 s at every rank
+ assert.equal(u.buffs.find(b=>b.atk)?.atk,50)
  for(const p of s.players)p.seen=2100
  advance(s,2100)
- assert(Math.abs(v.max-300-v.hp)<=12,'two waves of 150')
- assert.equal(v.stun,13)
+ assert(v.max-v.hp<=250,'one blow')
+ assert.equal(v.stun,15)
  assert.equal(action(s,'A',{type:'buy',i:0},2100),undefined)
  u.hp-=300;u.mana=0
  assert.equal(action(s,'A',{type:'use',i:0},2100),undefined)
@@ -130,11 +130,11 @@ console.log('Verified melee dodge, interruptions, substitutions, flight, damage 
  s.game.effects=[];u.next=999;u.level=6
  v.stun=0;v.next=999
  assert.equal(action(s,'A',{type:'cast',i:2},100),undefined)
- assert.equal(u.mana,76);assert.equal(u.cd[2],1551)
+ assert.equal(u.mana,51);assert.equal(u.cd[2],1401)
  assert.equal(action(s,'B',{type:'cast',i:1},100),undefined)
  assert.equal(u.hp,u.max);assert.equal(u.stun,0)
  advance(s,1100)
- assert(Math.abs(v.max-250-v.hp)<=3)
- assert(u.buffs.some(b=>b.spin&&b.end===81))
- console.log('Verified progression, mana, two thorn waves, magic immunity, burning, inventory, cooldowns.')
+ assert(Math.abs(v.max-350-v.hp)<=8)
+ assert(u.buffs.some(b=>b.spin&&b.end===71))
+ console.log('Verified progression, mana, thorns, magic immunity, burning, inventory, cooldowns.')
 }

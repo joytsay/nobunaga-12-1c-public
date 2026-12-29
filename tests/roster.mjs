@@ -72,7 +72,7 @@ for(const h of heroes){
    if(!visuals.has(sk.id)){
     visuals.set(sk.id,structuredClone(event))
     // Capture the host's real delayed effects without advancing the roster test.
-    if(!h.legion&&(u.fields.length||sk.id==='A0JJ')){
+    if(!h.legion&&(u.fields.length||sk.id==='qc01T')){
      const copy=structuredClone(s),seenPulses=new Set(),me=copy.game.units.find(a=>a.id===u.id),end=Math.min(g.tick+110,Math.max(g.tick+81,...u.fields.map(z=>z.end)))
      copy.game.units=copy.game.units.filter(a=>a===me||a.id===v.id||a.kind==='base')
      for(let tick=g.tick+1;tick<=end;tick++){
@@ -93,10 +93,9 @@ console.log(heroes.length+' rigs, '+clips+' motion clips, '+casts+' valid casts 
 const active=heroes.flatMap(h=>h.skills.filter(s=>!s.passive).map(s=>s.id)).sort()
 assert.deepEqual(Object.keys(techniques).sort(),active)
 assert.deepEqual([...visuals.keys()].sort(),active)
-assert.deepEqual(pulses.filter(f=>f.skill==='A0JM').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
-assert.equal(pulses.filter(f=>f.skill==='A03T').length,1)
-assert.equal(pulses.filter(f=>f.skill==='A0JJ').length,8)
-assert.equal(pulses.filter(f=>f.skill==='A04O').length,2)
+assert.deepEqual(pulses.filter(f=>f.skill==='qg01T').map(f=>f.remaining),Array.from({length:45},(_,i)=>45-i))
+assert.equal(pulses.filter(f=>f.skill==='qh09T').length,5)
+assert.equal(pulses.filter(f=>f.skill==='qc01T').length,7)
 verifyEffects([...visuals.values()],pulses)
 // Simulate the same unassisted mid-lane approach with each hero.
 const seen=new Set()

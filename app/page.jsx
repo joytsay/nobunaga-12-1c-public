@@ -12,7 +12,7 @@ import {training} from '../lib/practice'
 import {createReel,highlights} from '../lib/reel'
 import {gameVersion} from '../lib/version'
 import {changelog} from '../lib/changelog'
-import {prepareAudio,sound} from '../lib/sound'
+import {prepareAudio,sound,greet} from '../lib/sound'
 
 const samples=['風林火山','風之旅人','雲間鶴','真田丸','月下行者','雪國浪人','山嵐','甲斐之虎','曉之影','春日山','流星','霜夜']
 function Title(){
@@ -216,7 +216,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  const select=i=>{
   const side=heroes[i].side
   if(side!==2&&side!==team)setTeam(side)
-  pick(i);peek(null);sound('select',.58)
+  pick(i);peek(null);greet(heroes[i].name)
  }
  const change=t=>{
   if(t!==team)setTeam(t)
