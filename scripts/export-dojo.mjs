@@ -28,7 +28,7 @@ for(const name of readdirSync('lib').filter(f=>f.endsWith('.js'))){
 }
 const entry=resolve('out/common.js')
 writeFileSync(entry,[
- "export {default as React,useState,useRef,useEffect} from 'react'",
+ "export {default as React,useState,useRef,useEffect,useSyncExternalStore} from 'react'",
  "export {createRoot} from 'react-dom/client'",
  "export * as THREE from 'three'",
  "export {Vector3} from 'three'",

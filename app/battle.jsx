@@ -9,6 +9,7 @@ import {world} from '../lib/atlas'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
+import {holdMusic} from '../lib/music'
 import {dusk} from '../lib/daylight'
 import Field,{BattleControls,press} from './field'
 import {mobileBrowser} from '../lib/device'
@@ -99,6 +100,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   try{localStorage.setItem('battleAudio',on?'on':'off')}catch{}
   if(on)sound('ready')
  }
+ useEffect(holdMusic,[])
  useEffect(()=>{
   try{listen(localStorage.getItem('battleAudio')!=='off')}catch{}
   window.addEventListener('pointerdown',prepareAudio,{passive:true})
