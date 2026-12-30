@@ -38,7 +38,6 @@ function WheelSkill({slot,engine,wheel,blocked,angle,outer}){
    e.currentTarget.setPointerCapture(e.pointerId)
    start.current={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,point:null};wheel.show(slot.i)
   }} onPointerMove={move} onPointerUp={e=>end(e,false)} onPointerCancel={e=>end(e,true)} onContextMenu={e=>e.preventDefault()}>
-  {slot.seal}
   {slot.cd>0&&<b className="cooldown" style={{'--remain':slot.sweep+'deg'}}>{slot.cd}</b>}
   {drag&&<i className="wheelKnob" style={{transform:'translate('+drag.x+'px,'+drag.y+'px)'}}/>}
  </button>

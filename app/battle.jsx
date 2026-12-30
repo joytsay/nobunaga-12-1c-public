@@ -10,6 +10,7 @@ import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
 import {holdMusic} from '../lib/music'
+import {iconGrid,skillIcons} from '../lib/skillicons'
 import {dusk} from '../lib/daylight'
 import Field,{BattleControls,press} from './field'
 import {mobileBrowser} from '../lib/device'
@@ -80,14 +81,10 @@ function Store({you,tick,paused,send,close}){
    </div>})}</div>
  </aside>
 }
-// Missing Warcraft base-game icons are represented by a short skill seal.
+// The skill's original Warcraft III or map button (see scripts/icons/gen.py).
 function skillArt(s){
- if(s.art)return {backgroundImage:'url(/btn-'+s.art+'.png)',backgroundSize:'cover'}
- const rgb=techniques[s.id]?.rgb||'223,192,112'
- return {background:'radial-gradient(ellipse at 48% 60%,rgba('+rgb+',.5),#08090b 81%)',color:'rgb('+rgb+')'}
-}
-function seal(s){
- return !s.art&&<span className="seal" aria-hidden="true">{s.name.split(/[‧． -]/).at(-1).slice(0,2)}</span>
+ const [w,h]=iconGrid,i=skillIcons[s.id]
+ return {backgroundImage:'url(/skills.webp)',backgroundSize:w*100+'% '+h*100+'%',backgroundPosition:i%w/(w-1)*100+'% '+Math.floor(i/w)/(h-1)*100+'%'}
 }
 export default function Battle({info,send,back,roster,guide,overlay,drill,observe}){
  const [loaded,load]=useState(0),[intro,introduce]=useState(true),[upgrading,train]=useState(false)
@@ -233,7 +230,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  const wheel=touch&&you.hp>0?{
   slots:h.slots.filter(({skill})=>!skill.passive).map(({key,i})=>{
    const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),locked=you.level<s.level||!you.ranks[i]
-   return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),seal:seal(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
+   return {i,key,name:s.name,tip:key+' '+s.name+'　'+you.ranks[i]+' 級　'+s.tip+'　法力 '+s.cost,art:skillArt(s),cd,sweep:(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360,
     disabled:paused||locked||cd>0||you.mana<s.cost&&!again,aimed:s.rng>0,range:s.map?world*1.42:Math.max(you.range,Math.min(500,s.rng/3))}
   }),
   show:i=>aim(i),
@@ -324,7 +321,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
      aria-label={'學習 '+key+' '+s.name} aria-keyshortcuts={key} disabled={paused||!learnable(i)}
      title={key+' '+s.name+'　等級 '+lvl+'/'+max+(full?'　已滿級':you.level<s.level?'　需 '+s.level+' 級':'　下一級：'+next)}
      onClick={()=>{send('learn',{i});if(you.points<=1)train(false)}}>
-     {seal(s)}<span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':you.level<s.level?'Lv'+s.level:lvl+'/'+max}</span>
+     <span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':you.level<s.level?'Lv'+s.level:lvl+'/'+max}</span>
     </button>
    }
    const status=you.level<s.level?'Lv'+s.level:fresh?'未學':s.passive?'被動':''
@@ -337,7 +334,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
     onPointerDown={()=>{if(!s.passive)holdSkill(i)}} onPointerUp={()=>{clearHold();aim(null)}}
     onPointerCancel={()=>{clearHold();aim(null)}} onContextMenu={e=>e.preventDefault()}
     onClick={()=>{if(!held.current&&!s.passive){if(!touch&&aimed(i))targetSkill(i);else{targetSkill(null);send('cast',{i})}}held.current=false}}>
-    {seal(s)}
+    
     {cd>0&&<b className="cooldown" style={{'--remain':(you.cd[i]-g.tick)/Math.max(1,s.ticks)*360+'deg'}}>{cd}</b>}
     <span className="skillKey">{key}</span>
     {!locked&&<span className="skillRank" aria-hidden="true">{you.ranks[i]}</span>}
