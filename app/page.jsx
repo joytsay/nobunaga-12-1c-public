@@ -116,7 +116,7 @@ function useObserver(data){
 }
 
 function Drill({hero,team,easy,roundSeed,leave}){
- const [engine]=useState(()=>training(hero,team,easy,roundSeed))
+ const [engine]=useState(()=>training(hero,team,easy,roundSeed,true))
  const [info,update]=useState(()=>engine.read())
  const [rate,speed]=useState(1),[paused,pause]=useState(false),[help,guide]=useState(false)
  const [round,reset]=useState(0),[message,say]=useState('')
@@ -144,7 +144,7 @@ function Drill({hero,team,easy,roundSeed,leave}){
  },[])
  const controls={ready:setReady,rate,paused,pause:()=>pause(x=>!x),faster:()=>speed(x=>x===1?2:x===2?.5:1),
   reset:()=>{
-   setReady(false);game.current=training(hero,team,easy,roundSeed+round+1)
+   setReady(false);game.current=training(hero,team,easy,roundSeed+round+1,true)
    update(game.current.read());say('');pause(false);reset(n=>n+1)
   }}
  return <main className="playing">

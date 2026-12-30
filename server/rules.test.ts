@@ -26,7 +26,8 @@ test('Two guests move together, inputs expire and actions cannot spend negative 
  const atRest=x('a')
  r.tick(4);assert.equal(atRest,x('a'))
  r.action('a',{type:'buy',i:itemNo['清酒']}).tick()
- assert.equal(self(r,'a').bag[0].n,2)
+ assert.equal(self(r,'a').bag[0],null)
+ r.tick(40);assert.equal(self(r,'a').bag[0].n,2) // brought by the pack horse
  r.action('a',{type:'buy',i:itemNo['打刀']}).tick()
  assert.equal(r.view('a').error,'金錢不足')
  assert.equal(r.view('b').error,undefined)

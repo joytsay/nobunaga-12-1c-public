@@ -8,6 +8,9 @@
 2. `skills.py`、`gen.py --write` 產生武將資料。技能原文與數值來自能力表和 `war3map.w3a`。
 3. `pack.py 74` 壓縮貼圖與動畫。只能在 `gen.py --write` 之後執行一次。
 4. `fxpack.py` 把技能用到的原始特效（粒子、光帶、發光模型）打包，由 `lib/warfx.js` 播放。
+5. `creatures.py` 轉換召喚物、招式物件與配送馬匹的模型，寫入 `public/general-<名稱>.glb` 與 `lib/creatures.js`，再以 `pack.py 74 <名稱…>` 壓縮。哪個技能用哪個模型、大小與顏色記在 `lib/callups.js`。
+
+戰場音樂由 `scripts/audio/battle.sh` 轉檔。離線包不含戰場音樂。
 5. `voices.py <魔獸爭霸III 檔案> write` 依地圖的 `unitSound` 打包武將語音 `public/voice-*.mp3`、`public/cry-*.mp3` 與 `lib/voices.js`，需要 ffmpeg。
 
 地圖沒有附帶的內建模型、貼圖與圖示由 `stock.py` 從解開的《魔獸爭霸III》檔案讀取，預設位置是 `~/rea-output/war3-all`，可用環境變數 `WAR3_FILES` 指定。`nums.py` 列出各技能的數值編號，`shrink.py` 把 12.1c 模型內的 PNG 貼圖改為 WebP。

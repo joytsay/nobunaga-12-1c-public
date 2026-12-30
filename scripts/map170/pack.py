@@ -8,7 +8,8 @@ def webp(b):
     a=im.convert('RGBA');im=a if a.getextrema()[3][0]<255 else im.convert('RGB')
     im.save(o,'WEBP',quality=Q,method=6,alpha_quality=90);return o.getvalue()
 tot=[0,0,0]
-ids=[h['id'] for h in json.loads('['+open(P+'../lib/map170.js').read().split('[\n',1)[1].rsplit('\n]',1)[0]+']')]
+# Named models only, or every hero of the map.
+ids=sys.argv[2:] or [h['id'] for h in json.loads('['+open(P+'../lib/map170.js').read().split('[\n',1)[1].rsplit('\n]',1)[0]+']')]
 for u in ids:
     f=P+'general-%s.glb'%u;d=open(f,'rb').read();tot[0]+=len(d)
     n=struct.unpack('<I',d[12:16])[0];g=json.loads(d[20:20+n]);B=d[28+n:];bv=g['bufferViews'];iv=g['images'][0]['bufferView']
@@ -70,6 +71,7 @@ for u in ids:
     js=json.dumps(g,separators=(',',':')).encode();js+=b' '*(-len(js)%4)
     out=b'glTF'+struct.pack('<II',2,28+len(js)+len(body))+struct.pack('<I',len(js))+b'JSON'+js+struct.pack('<I',len(body))+b'BIN\0'+body
     open(f,'wb').write(out);tot[1]+=len(out)
+    if not os.path.exists('out/%s-blue.png'%u):continue
     b=webp(open('out/%s-blue.png'%u,'rb').read());open(P+'blue-%s.webp'%u,'wb').write(b);tot[2]+=len(b)
     if os.path.exists(P+'blue-%s.png'%u):os.remove(P+'blue-%s.png'%u)
 print('glb %d -> %d, blue webp %d'%tuple(tot))

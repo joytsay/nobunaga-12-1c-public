@@ -1,7 +1,7 @@
 // Items: prices and parts, six slots, every effect against its text, learning from nothing, and striking without walking.
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-import {action,advance,migrateRoom} from '../lib/arena.js'
+import {action,advance,migrateRoom,handOver,spring} from '../lib/arena.js'
 import {heroes} from '../lib/heroes.js'
 import {mods,veiled} from '../lib/craft.js'
 import {goods} from '../lib/goods.js'
@@ -9,7 +9,8 @@ import {items,itemNo,quote,wishes,relics} from '../lib/gear.js'
 import {techniques} from '../lib/techniques.js'
 function field(name='織田信長',bag=[]){
  const h=heroes.find(h=>h.name===name),t=h.side===1?1:0,s={players:[],game:null}
- const send=(type,d={})=>action(s,'p',{type,...d},s.game?.last??0)
+ // Purchases are handed over at once here; the ride itself is tested below.
+ const send=(type,d={},ride=false)=>{const e=action(s,'p',{type,...d},s.game?.last??0);if(type==='buy'&&!e&&!ride)handOver(s.game,s.game.units.find(a=>a.owner));return e}
  send('login',{name:'測試'});assert(!send('join',{hero:h.face,t}))
  const g=s.game,u=g.units.find(a=>a.owner),v=g.units.find(a=>a.kind==='hero'&&a.t!==t)
  g.units=g.units.filter(a=>a===u||a===v||a.kind==='base');g.paired=false;g.tick=4000;g.last=4e5
@@ -80,4 +81,17 @@ for(const extra of [{target:true},{hunt:true}]){
 }
 // Rooms saved with the old bag are paid back.
 {const d=field();Object.assign(d.u,{bag:[2,0,0,1,0,0,0,0,0],coins:0,atk:d.h.atk+33,max:d.h.hp+125,hp:d.h.hp+125});migrateRoom(d.s);assert.equal(d.u.coins,2220);assert.equal(d.u.max,d.h.hp);assert.equal(d.u.atk,d.h.atk);assert.equal(d.u.bag.length,6)}
+// The pack horse: paid at once, carried from the spring to wherever he stands, back again, then the next load.
+{const d=field(),{u,g}=d,i=itemNo.長槍,home=spring(u.t),at=()=>u.bag.filter(Boolean).map(q=>items[q.i].name)
+ Object.assign(u,{x:home.x+(u.t?-600:600),y:home.y});const c=u.coins,far=()=>Math.hypot(u.horse.x-home.x,u.horse.y-home.y)
+ assert(!d.send('buy',{i},true));assert.equal(c-u.coins,items[i].cost);assert.deepEqual(at(),[]);d.run(5);assert(u.horse&&far()<1,'loading')
+ d.run(15);assert(far()>50);assert(!d.send('buy',{i:itemNo.太刀},true));u.y+=200;d.run(30);assert.deepEqual(at(),['長槍'],'follows him');assert(!u.horse.out)
+ d.run(35);assert.deepEqual(at(),['長槍']);d.run(60);assert.deepEqual(at(),['長槍','太刀'],'second trip');d.run(60);assert(!u.horse&&!u.orders.length)}
+// Parts keep working on the way, cannot be sold or used twice; the bag cannot be oversold.
+{const d=field('織田信長',['打刀','雷之卷']),{u}=d;assert(!d.send('buy',{i:itemNo.舞雷刀},true));assert.equal(u.bag.filter(Boolean).length,2);assert.equal(d.send('sell',{i:0},true),'等待馬匹送來合成')
+ assert.equal(quote(u.bag,itemNo.舞雷刀).used.length,0);for(let k=0;k<4;k++)assert(!d.send('buy',{i:itemNo.長槍},true));assert.equal(d.send('buy',{i:itemNo.長槍},true),'物品欄已滿')
+ handOver(d.g,u);assert.equal(u.bag.filter(Boolean).length,5)}
+// Fallen on the way: the horse waits at the spring and nothing is lost.
+{const d=field(),{u,g}=d;assert(!d.send('buy',{i:itemNo.長槍},true));d.run(20);Object.assign(u,{hp:0,revive:g.tick+60,fallen:g.tick});d.run(50);assert(u.horse.load?.length);d.run(40);assert.equal(items[u.bag[0].i].name,'長槍')}
+
 console.log('Verified '+items.length+' items, '+used+' of them usable')
