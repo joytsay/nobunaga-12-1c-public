@@ -1015,3 +1015,7 @@ button.status:hover{color:#fff3cf}
 .campMarks{position:absolute;inset:0 0 auto;height:47%;z-index:3;pointer-events:none}.campMarks .marker{pointer-events:auto}
 .campField{isolation:isolate}.campActor{z-index:2}.inspectUnit,.campTip{z-index:3}
 @media(max-height:670px){.campMarks{height:50%}}
+.courier{display:flex;align-items:center;gap:6px;margin:0 0 6px;padding:4px 8px;font-size:12px;line-height:1.35;color:#ffe2a0;background:#2a1d0c;border-left:3px solid #d99a34}
+.courier i{flex:none;width:8px;height:8px;border-radius:50%;background:#ffb648;animation:courier 1s ease-in-out infinite alternate}
+@keyframes courier{to{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.courier i{animation:none}}

@@ -24,7 +24,7 @@ def ev(tr,t,gl,s,e,dflt):
     o,i=np.array(a[3],float),np.array(b[2],float)
     if it==2:return p*(2*u**3-3*u*u+1)+o*(u**3-2*u*u+u)+i*(u**3-u*u)+q*(3*u*u-2*u**3)
     return p*(1-u)**3+3*o*u*(1-u)**2+3*i*u*u*(1-u)+q*u**3
-def convert(M,path,size=512,log=print):
+def convert(M,path,size=512,log=print,glow=False,clips=None):
     m=mdx.parse(M.read(path));nodes=m['nodes'];gl=m['globals'];cache={}
     def tex(i):
         rep,p=m['tex'][i]
@@ -37,9 +37,17 @@ def convert(M,path,size=512,log=print):
         if gi not in m['geoa']:return True
         a,t=m['geoa'][gi];k=t.get('KGAO')
         return a>.1 if k is None else ev(k,(stand[1]+stand[2])//2,gl,stand[1],stand[2],[a])[0]>.1
+    # Spirits are drawn see-through: their glowing layers count too, dark parts of the art becoming clear.
+    def clear(x):
+        if isinstance(x,int) or x is None:return x
+        x=x.copy();x[...,3]=x[...,:3].max(-1);return x
     parts=[];skip=[]
     for gi,g in enumerate(m['geos']):
         L=m['mats'][g['mat']];n=len(g['v'])//3
+        if glow and L and L[0]['filter']>=3:
+            T=[clear(tex(l['tex'])) for l in L];k=[i for i,x in enumerate(T) if x is not None and not isinstance(x,int)]
+            if k and shown(gi):parts.append((g,[dict(L[i],filter=2,tex=L[i]['tex']+1000) for i in k],[T[i] for i in k]))
+            continue
         if L[0]['filter']>=3 and not(len(L)>1 and L[1]['filter']<3):skip.append((gi,n,'glow'));continue
         L=[l for l in L if l['filter']<3];T=[tex(l['tex']) for l in L]
         if any(x is None for x in T):
@@ -144,6 +152,9 @@ def convert(M,path,size=512,log=print):
     ibm=add(ibm,'MAT4',5126);anims=[];names=set()
     for nm,s,e,mv,_,_,_ in m['seqs']:
         nm=' '.join(w.capitalize() for w in nm.replace('-',' ').split())
+        if clips is not None:
+            nm=clips.get(nm)
+            if not nm:continue
         if nm in names or e<=s:continue
         names.add(nm);sm=[];ch=[]
         for i in order:

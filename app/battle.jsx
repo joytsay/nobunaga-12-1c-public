@@ -3,13 +3,13 @@ import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
 import {mods,wears} from '../lib/craft'
 import {heroes,portrait,teams,skillLevel,emblem,bonusStats,skillsOpen} from '../lib/heroes'
-import {items,shelfNames,quote,refusal,resale,itemTimer} from '../lib/gear'
+import {items,shelfNames,quote,refusal,ordered,resale,itemTimer} from '../lib/gear'
 import {lanes,shield} from '../lib/arena'
 import {world} from '../lib/atlas'
 import {gameVersion} from '../lib/version'
 import {Volume2,VolumeX,Shield,BookOpen,X,Users,Plus,Pause,Play,RotateCcw,ChevronsRight,Footprints} from 'lucide-react'
 import {enableAudio,sound,prepareAudio,castVoices} from '../lib/sound'
-import {holdMusic} from '../lib/music'
+import {battleMusic,muteBattle} from '../lib/music'
 import {iconGrid,skillIcons} from '../lib/skillicons'
 import {dusk} from '../lib/daylight'
 import Field,{BattleControls,press} from './field'
@@ -69,7 +69,8 @@ function Store({you,tick,paused,send,close}){
  const [shelf,browse]=useState(0),[open,look]=useState(null)
  const have=i=>you.bag.some(q=>q?.i===i)
  return <aside className="frame store"><div className="head"><h3>軍備商店</h3><b className="purse">{you.coins} 金</b><button aria-label="關閉商店" onClick={close}><X/></button></div>
-  <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||items[q.i].keep} title={itemNote(q.i)+(items[q.i].keep?'':'　點一下賣出，得 '+resale(q)+' 金')} aria-label={'賣出'+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
+  {ordered(you).length>0&&<p className="courier" role="status"><i/>馬匹配送中：{ordered(you).map(o=>items[o.i].name).join('、')}</p>}
+  <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||q.due||items[q.i].keep} title={itemNote(q.i)+(items[q.i].keep?'':'　點一下賣出，得 '+resale(q)+' 金')} aria-label={'賣出'+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':q.due?'合成中':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
   <div className="shelfRow" role="tablist">{shelfNames.map((name,i)=><button key={name} role="tab" aria-selected={shelf===i} onClick={()=>{browse(i);look(null)}}>{name}</button>)}</div>
   <div className="shelf">{items.map((q,i)=>{
    if(q.shelf!==shelf)return null
@@ -97,7 +98,8 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   try{localStorage.setItem('battleAudio',on?'on':'off')}catch{}
   if(on)sound('ready')
  }
- useEffect(holdMusic,[])
+ useEffect(battleMusic,[])
+ useEffect(()=>muteBattle(!audible),[audible])
  useEffect(()=>{
   try{listen(localStorage.getItem('battleAudio')!=='off')}catch{}
   window.addEventListener('pointerdown',prepareAudio,{passive:true})
