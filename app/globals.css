@@ -701,7 +701,6 @@ input::placeholder{color:#97a5b9}
 .orderGrid .glyph{grid-row:3;isolation:isolate}
 .orderGrid .glyph:disabled{opacity:1;filter:none}
 .orderGrid .glyph:disabled:not(.passive):not(:has(.cooldown)):before,.orderGrid .glyph.locked:before{content:"";position:absolute;inset:0;background:#07080c55}
-.orderGrid .glyph .seal{padding-bottom:0;align-items:start;padding-top:7%;font-size:clamp(10px,3cqw,16px)}
 .glyph .skillKey,.glyph .skillState{position:absolute;bottom:0;line-height:1;pointer-events:none;background:#100b06e8;text-shadow:0 1px 1px #000}
 .glyph .skillKey{left:0;padding:1px;color:#ffe194;font:700 clamp(11px,3cqw,15px)/1 Georgia,serif}
 .glyph .skillState{right:0;padding:1px 0;color:#fce8bd;font:600 clamp(9px,2.25cqw,12px)/1.1 var(--serif)}
@@ -710,7 +709,6 @@ input::placeholder{color:#97a5b9}
 .orderGrid .glyph .cooldown{padding-bottom:12%}
 @container (max-width:350px){
  .glyph .skillState{top:0;bottom:auto}
- .orderGrid .glyph:is(.passive,.locked) .seal{align-items:center;padding:0}
 }
 /* Keep the entire strip above the command panel out of camera hit testing. */
 .battle .touchControls{
@@ -773,7 +771,6 @@ input::placeholder{color:#97a5b9}
  .deployRow{padding-block-start:2px}
 }
 .campActor canvas.campSpell{position:absolute;inset:0;pointer-events:none}
-.sigil .seal{font:900 clamp(11px,3cqw,16px)/1 var(--serif);position:absolute;inset:2px;display:grid;place-items:center;padding-bottom:15%;text-shadow:0 1px 2px #000;border:1px solid #e8c99055}
 /* Team crests (public/emblem-0..2.webp) beside every army name. */
 .emblem{display:inline-block;width:1.3em;height:1.3em;object-fit:contain;vertical-align:-.3em;flex:none;margin:0 .25em;filter:drop-shadow(0 1px 1px #000)}
 .company>b .emblem{width:1.9em;height:1.9em;margin:0 0 2px}
@@ -819,7 +816,6 @@ input::placeholder{color:#97a5b9}
  --r:max(calc(var(--atk) / 2 + var(--skill) / 2 + 12px),calc((var(--skill) + 10px) * 1.31));
  transform:rotate(var(--a)) translate(var(--r)) rotate(calc(-1 * var(--a)));
  border:2px solid #e2bd72;box-shadow:0 0 0 2px #2a1709,0 2px 8px #000a;background-color:#120c07;display:grid;place-items:center}
-.wheelSkill .seal{font:700 clamp(13px,3.6cqw,17px) var(--serif);text-shadow:0 1px 2px #000}
 .wheelSkill .cooldown{border-radius:50%;font-size:clamp(14px,4cqw,19px)}
 .wheelSkill:disabled:not(:has(.cooldown)){filter:grayscale(.8) brightness(.6)}
 .wheelSkill.aiming{border-color:#7dff4f;box-shadow:0 0 0 2px #2a1709,0 0 14px #6dff3c}
@@ -844,7 +840,6 @@ input::placeholder{color:#97a5b9}
  .battle header{grid-template-columns:52px 52px 1fr minmax(120px,170px) 1fr 52px}
  .battle .orderGrid{grid-template-columns:repeat(4,var(--cell));grid-template-rows:repeat(3,var(--cell));align-content:center}
  .warTable:after{left:auto;right:calc(var(--cell) * 4 + 6px + 1.6% + 1.2%);width:10px}
- .battle .orderGrid .glyph .seal,.battle .orderGrid .sigil .seal{font-size:calc(var(--cell) * .3);padding-top:4%}
  .orderGrid .cooldown{font-size:calc(var(--cell) * .42)}
  .orderGrid .glyph .skillKey,.orderGrid .glyph .skillState,.orderGrid b:not(.cooldown){font-size:max(9px,calc(var(--cell) * .15))}
  .battle .general,.battle .general strong,.battle .general .rank,.battle .general .ability{font-size:clamp(12px,calc(var(--deck) * .075),20px)}

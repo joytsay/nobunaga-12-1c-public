@@ -127,3 +127,8 @@ for(const h of heroes){
 }
 assert.equal(seen.size,heroes.length)
 console.log('Verified rotating rosters and opening damage across '+heroes.length+' drills.')
+// Every skill has its original button, inside the sheet.
+{
+ const {skillIcons,iconGrid}=await import('../lib/skillicons.js'),{heroes}=await import('../lib/heroes.js')
+ for(const h of heroes)for(const s of h.skills)if(!(skillIcons[s.id]>=0&&skillIcons[s.id]<iconGrid[0]*iconGrid[1]))throw Error('no icon: '+h.name+' '+s.name)
+}
