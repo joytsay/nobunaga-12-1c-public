@@ -1,5 +1,5 @@
 'use client'
-import {useEffect,useState,useRef} from 'react'
+import {useEffect,useState,useRef,useSyncExternalStore} from 'react'
 import {Volume2,VolumeX,Maximize,Minimize,ScrollText,BookOpen,Users,UserRound,Dices,LogOut,Coins,Swords,X,Signal,ChevronLeft,Check,Heart,Footprints,Box,RotateCcw,Play,Pause} from 'lucide-react'
 import {heroes,portrait,teams,defaultHero,canJoin,emblem} from '../lib/heroes'
 import Battle from './battle'
@@ -13,6 +13,7 @@ import {createReel,highlights} from '../lib/reel'
 import {gameVersion} from '../lib/version'
 import {changelog} from '../lib/changelog'
 import {prepareAudio,sound,greet} from '../lib/sound'
+import {startMusic,toggleMusic,watchMusic,musicOn} from '../lib/music'
 
 const samples=['風林火山','風之旅人','雲間鶴','真田丸','月下行者','雪國浪人','山嵐','甲斐之虎','曉之影','春日山','流星','霜夜']
 function Title(){
@@ -22,32 +23,9 @@ function Snow(){
  return <div className="snow" aria-hidden>{Array.from({length:75},(_,i)=><i key={i} style={{left:i*43%110+'%',animationDelay:(-i*3.16%15)+'s',animationDuration:(7+i*7%12)+'s',width:(i%3+1)+'px',height:(i%3+1)+'px'}}/>)}</div>
 }
 function Music({panel=false}){
- const [on,set]=useState(false),[full,fs]=useState(false)
- const ctx=useRef()
- useEffect(()=>{let fn=()=>fs(!!document.fullscreenElement);document.addEventListener('fullscreenchange',fn);return ()=>{document.removeEventListener('fullscreenchange',fn);ctx.current?.close()}},[])
- function toggle(){
-  if(on){ctx.current.suspend();set(false);return}
-  if(!ctx.current){
-   let a=ctx.current=new AudioContext(),step=0
-   const play=()=>{
-    if(a.state==='closed'||ctx.current!==a)return
-    if(a.state==='running'){
-     let n=[0,7,12,14,15,19,14,7,0,5,12,10,7,5,3,-2][step%16]
-     for(let i of (step%4?[n]:[n,n-24,n-17])){
-      let osc=a.createOscillator(),g=a.createGain(),t=a.currentTime
-      osc.type=i< -3?'sine':'triangle';osc.frequency.value=220*2**(i/12)
-      g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.045,t+.055);g.gain.exponentialRampToValueAtTime(.0001,t+3.8)
-      osc.connect(g);g.connect(a.destination);osc.start();osc.stop(t+4)
-     }
-     step++
-    }
-    setTimeout(play,940)
-   }
-   a.resume();play()
-  }
-  ctx.current.resume();set(true)
- }
- return <div className="utils"><button title={on?'關閉音樂':'開啟音樂'} onClick={toggle}>{on?<Volume2/>:<VolumeX/>}{panel&&(on?'關閉音樂':'開啟音樂')}</button><button title={full?'退出全螢幕':'全螢幕'} onClick={()=>full?document.exitFullscreen():document.documentElement.requestFullscreen?.()}>{full?<Minimize/>:<Maximize/>}{panel&&(full?'退出全螢幕':'全螢幕')}</button></div>
+ const on=useSyncExternalStore(watchMusic,musicOn,()=>false),[full,fs]=useState(false)
+ useEffect(()=>{let fn=()=>fs(!!document.fullscreenElement);document.addEventListener('fullscreenchange',fn);return ()=>document.removeEventListener('fullscreenchange',fn)},[])
+ return <div className="utils"><button data-music title={on?'關閉音樂':'開啟音樂'} onClick={toggleMusic}>{on?<Volume2/>:<VolumeX/>}{panel&&(on?'關閉音樂':'開啟音樂')}</button><button title={full?'退出全螢幕':'全螢幕'} onClick={()=>full?document.exitFullscreen():document.documentElement.requestFullscreen?.()}>{full?<Minimize/>:<Maximize/>}{panel&&(full?'退出全螢幕':'全螢幕')}</button></div>
 }
 function Dialog({title,close,children,large}){
  useEffect(()=>{let h=e=>{if(e.key==='Escape')close()};window.addEventListener('keydown',h);return()=>window.removeEventListener('keydown',h)},[close])
@@ -314,6 +292,7 @@ function CombatReel({leave}){
 }
 
 export function Dojo({exit}){
+ useEffect(startMusic,[])
  const [live,start]=useState(false),[team,setTeam]=useState(0),[hero,pick]=useState(0)
  const [easy,setEasy]=useState(true),[seed,rotate]=useState(0)
  const [effects,setEffects]=useState(()=>typeof location!=='undefined'&&new URLSearchParams(location.search).has('effects'))
@@ -334,6 +313,7 @@ export function Dojo({exit}){
 
 export default function Page(){
  const [mode,setMode]=useState(null)
+ useEffect(startMusic,[])
  useEffect(()=>{
   const route=()=>setMode(new URLSearchParams(location.search).has('practice')?'training':'online')
   route();window.addEventListener('popstate',route)
