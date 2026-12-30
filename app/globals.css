@@ -462,7 +462,7 @@ input::placeholder{color:#97a5b9}
 .battle .trainingBar{top:8px;left:9px;width:auto;padding:0;color:#f2d59e;background:linear-gradient(#261d15eb,#0c0d0ccf)}
 .drillRow strong{font-size:14px;letter-spacing:1px;margin-inline:9px 4px}
 .drillRow button{height:40px;min-width:42px}
-.drillRow button:nth-of-type(2){padding-inline:2px}
+.drillRow button:nth-of-type(1){padding-inline:2px}
 .battle .stick{width:clamp(85px,25cqw,123px);bottom:18px;left:15px;opacity:.77;z-index:2}
 .battle .moveHint{font-size:13px;max-width:94%;text-wrap:balance;white-space:normal;width:max-content;bottom:12px}
 .mobilePlay .moveHint{bottom:calc(25cqw + 34px)}
@@ -506,8 +506,8 @@ input::placeholder{color:#97a5b9}
  .battle{--deck:116px}.battle .stick{width:70px;bottom:9px}
  .battle .self .combatStats,.moveHint{display:none}
  .cameraTools button,.drillRow button{height:36px}
- .cameraTools.expanded{grid-template-columns:repeat(3,42px)}
- .cameraTools.expanded button:first-child{grid-column:span 3}
+ .cameraTools.expanded{grid-template-columns:repeat(4,42px)}
+ .cameraTools.expanded button:first-child{grid-column:span 4}
  .battle .spells button{font-size:12px}
 }
 
@@ -545,7 +545,6 @@ input::placeholder{color:#97a5b9}
 .battle .trainingBar{left:5px;top:6px;background:none;border:0;box-shadow:none}
 .drillRow{gap:2px}
 .battle .drillRow button,.battle .cameraTools button{height:34px;min-width:32px;padding:0 5px;background:#151615d9 url(/slab.webp) center/cover;border-radius:2px;border:1px ridge #78644a;color:#fcd978;font-size:12px}
-.battle .drillRow .faceBtn{height:40px;width:40px;background:url(/face.webp) center/cover}
 .battle .cameraTools{top:9px;right:5px}
 .battle .cameraTools:not(.expanded) button:nth-child(2){display:none}
 .battle .stick{opacity:.5;width:clamp(70px,22cqw,105px)}
@@ -929,6 +928,7 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
 .glyph .skillKey{transition:opacity 1.4s}
 .orderGrid.ranked .glyph:not(.learnGlyph):has(.skillRank) .skillKey{opacity:0}
 .orderGrid.ranked .glyph .skillRank{opacity:1}
+.orderGrid.keyed .glyph .skillRank{opacity:1;top:0;right:0;bottom:auto;left:auto}
 .learnGlyph .learnPlus{position:absolute;top:2%;right:6%;color:#a5ff6e;font:900 clamp(16px,5cqw,26px)/1 Georgia,serif;text-shadow:0 0 4px #000,0 0 6px #3f9c1a}
 .orderGrid .learnGlyph:disabled{filter:grayscale(.85) brightness(.55)}
 .orderGrid.learning .learnGlyph.canTrain{animation:learnPulse 1.2s ease-in-out infinite}
@@ -1019,3 +1019,4 @@ button.status:hover{color:#fff3cf}
 .courier i{flex:none;width:8px;height:8px;border-radius:50%;background:#ffb648;animation:courier 1s ease-in-out infinite alternate}
 @keyframes courier{to{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.courier i{animation:none}}
+.orderGrid.keyed .glyph .skillKey{padding:1px 4px 2px;font-size:max(15px,calc(var(--cell,48px) * .32))}

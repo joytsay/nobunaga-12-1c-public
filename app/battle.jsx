@@ -151,7 +151,8 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  useEffect(()=>{if(!waiting){drill?.ready(true);sound('muster',.84);const t=setTimeout(()=>sound('ready',.8),1300);return()=>clearTimeout(t)}},[waiting])
  const cast=g.units.filter(u=>u.kind==='hero').map(u=>heroes[u.hero].name).join()
  useEffect(()=>{castVoices(h.name,cast.split(','))},[h.name,cast])
- // W E R T labels show for a few seconds, then fade into each skill's current level.
+ // On touch the W E R T labels show for a few seconds, then fade into each skill's level.
+ // With a keyboard they stay, and the level sits in the opposite corner.
  useEffect(()=>{if(waiting)return;const t=setTimeout(()=>showRanks(true),4500);return()=>clearTimeout(t)},[waiting])
  // Press and hold any button (without dragging) to read what it does.
  useEffect(()=>{
@@ -277,8 +278,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  <BattleControls attack={attack} alive={you.hp>0} blocked={!!(paused||shop||score||overlay||g.winSide)}/>
  </>}
  {drill&&!g.winSide&&!overlay&&!score&&!shop&&<aside aria-label="單機試玩控制" className="trainingBar">
-  <div className="drillRow"><button className="faceBtn" title="查看戰況" aria-label="查看戰況" onClick={()=>stats(true)}/>
-  <button aria-label={paused?'繼續試玩':'暫停試玩'} title="暫停或繼續 P" onClick={drill.pause}>{paused?<Play/>:<Pause/>}</button>
+  <div className="drillRow"><button aria-label={paused?'繼續試玩':'暫停試玩'} title="暫停或繼續 P" onClick={drill.pause}>{paused?<Play/>:<Pause/>}</button>
   <button aria-label="切換試玩速度" onClick={drill.faster}><ChevronsRight/>{drill.rate}×</button>
   <button aria-label="重新試玩" title="重新試玩" onClick={drill.reset}><RotateCcw/></button></div>
  </aside>}
@@ -298,7 +298,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  </div>
  {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
      Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}
- <div className={'orderGrid'+(ranked?' ranked':'')+(upgrading?' learning':'')}>
+ <div className={'orderGrid'+(!touch?' keyed':ranked?' ranked':'')+(upgrading?' learning':'')}>
   {you.bag.map((q,n)=>{
    if(!q)return <button key={'g'+n} className={'pocket bag'+n} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
    const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)

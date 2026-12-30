@@ -1,6 +1,6 @@
 'use client'
 import {useEffect,useRef,useState} from 'react'
-import {Aperture,Map,Focus,Plus,Minus,PersonStanding,MountainSnow,Gamepad2,Keyboard,Swords} from 'lucide-react'
+import {Aperture,Lock,LockOpen,Map,Focus,Plus,Minus,PersonStanding,MountainSnow,Gamepad2,Keyboard,Swords} from 'lucide-react'
 import {stickFilter} from '../lib/steering'
 import {stickVector} from '../lib/device'
 
@@ -95,7 +95,7 @@ export function BattleControls({engine,blocked,attack,alive,touch=false,wheel=nu
 }
 export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiting,paused,info,send,blocked,dismiss,failed,touch,toggleTouch,preview,target,aimAt,cancelTarget,observe,training}){
  const frame=useRef(null),canvas=useRef(null),mini=useRef(null),hud=useRef(null),state=useRef(null)
- const [engine,ready]=useState(null),[view,mode]=useState(1),[hint,show]=useState(false)
+ const [engine,ready]=useState(null),[view,mode]=useState(1),[locked,lock]=useState(true),[hint,show]=useState(false)
  const [perf,measure]=useState(null),[details,inspect]=useState(false)
  const [tools,showTools]=useState(false),[loaded,progress]=useState(0)
  useEffect(()=>{onLoad(engine?9:loaded)},[engine,loaded,onLoad])
@@ -142,6 +142,7 @@ export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiti
    <button title="鏡頭選單" aria-label="鏡頭選單" aria-expanded={tools} onClick={()=>showTools(!tools)}><Aperture/></button>
    <button onClick={()=>engine?.high()} aria-label={view===1?'近身跟隨':'斜俯視角'} title="切換跟隨高度 C">{view===1?<PersonStanding/>:<MountainSnow/>}<span>{view===1?'近身跟隨':'斜俯視角'}</span></button>
    <button onClick={()=>engine?.toggle()} aria-label={tactical?'跟隨武將':'全圖俯視'} title="切換視角 V">{tactical?<PersonStanding/>:<Map/>}<span>{tactical?'跟隨武將':'全圖俯視'}</span></button>
+   <button onClick={()=>{engine?.lock(!locked);lock(!locked)}} aria-pressed={locked} aria-label={locked?'解除鎖定視角':'鎖定視角'} title={locked?'視角已鎖定，按下可拖曳轉動':'鎖定視角'}>{locked?<Lock/>:<LockOpen/>}<span>{locked?'視角已鎖':'自由視角'}</span></button>
    <button onClick={()=>engine?.recenter()} title="重設鏡頭 F" aria-label="重設鏡頭"><Focus/></button>
    <button className="zoomBtn" onClick={()=>engine?.zoom(.8)} title="拉近" aria-label="拉近"><Plus/></button>
    <button className="zoomBtn" onClick={()=>engine?.zoom(1.25)} title="拉遠" aria-label="拉遠"><Minus/></button>
@@ -149,6 +150,6 @@ export default function Field({squad,selectSquad,wheel,attack,alive,onLoad,waiti
   </div>
   <canvas ref={mini} className="minimap" width="336" height="336" title="點小地圖前往該處"/>
   <BattleControls engine={engine} touch={touch} blocked={blocked} attack={attack} alive={alive} wheel={wheel}/>
-  {engine&&hint&&!training&&<button className="moveHint" onClick={()=>show(false)}>{touch?'左側移動　右側攻擊　上方滑動轉向':'方向鍵移動　·　W E R T 技能　·　拖曳轉向'}</button>}
+  {engine&&hint&&!training&&<button className="moveHint" onClick={()=>show(false)}>{touch?'左側移動　右側攻擊　雙指縮放':'方向鍵移動　·　W E R T 技能　·　滾輪縮放'}</button>}
  </div>
 }
