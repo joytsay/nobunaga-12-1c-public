@@ -981,11 +981,11 @@ button.status:hover{color:#fff3cf}
 @media(max-height:500px){.combatReel section{bottom:max(6px,env(safe-area-inset-bottom));padding:5px 9px;gap:14px}.combatReel section img{width:42px;height:42px}.combatReel h2{font-size:1.11rem}}
 
 /* Six real item slots and the merchants' shelves. */
-.orderGrid .pocket.passive{cursor:default}
 .orderGrid .pocket.spent{filter:brightness(.55)}
 .orderGrid .pocket.aiming{outline:2px solid #5fff18}
 .battle .store{width:min(430px,95%);display:flex;flex-direction:column;overflow:hidden}
 .store .purse{margin-left:auto;margin-right:10px;color:var(--gold);font-size:15px}
+.store .sellHint{margin:4px 0 0;font-size:12px;color:#cdb98a}
 .store .ownRow{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:6px 0}
 .store .ownRow>*{min-height:52px;padding:2px;background:#0b0a08;border:1px solid #4a3826;color:#e9d9ae;display:flex;flex-direction:column;align-items:center;gap:2px}
 .store .ownRow small{font-size:11px;line-height:1}

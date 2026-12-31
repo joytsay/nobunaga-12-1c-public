@@ -70,6 +70,7 @@ function Store({you,tick,paused,send,close}){
  const have=i=>you.bag.some(q=>q?.i===i)
  return <aside className="frame store"><div className="head"><h3>軍備商店</h3><b className="purse">{you.coins} 金</b><button aria-label="關閉商店" onClick={close}><X/></button></div>
   {ordered(you).length>0&&<p className="courier" role="status"><i/>馬匹配送中：{ordered(you).map(o=>items[o.i].name).join('、')}</p>}
+  <p className="sellHint">點自己的物品賣出，得八成價</p>
   <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||q.due||items[q.i].keep} title={itemNote(q.i)+(items[q.i].keep?'':'　點一下賣出，得 '+resale(q)+' 金')} aria-label={'賣出'+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':q.due?'合成中':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
   <div className="shelfRow" role="tablist">{shelfNames.map((name,i)=><button key={name} role="tab" aria-selected={shelf===i} onClick={()=>{browse(i);look(null)}}>{name}</button>)}</div>
   <div className="shelf">{items.map((q,i)=>{
@@ -141,6 +142,13 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   train(false);set(false)
   if(it.t!=='self'&&u.itemReady&&(!touch||it.t==='point'||it.t==='line')){clearHold();aim(null);targetSkill(10+n);return}
   targetSkill(null);commands.current('use',{i:n})
+ }
+ // With the shop open a click on a carried item sells it. Gear without an effect opens the shop.
+ function clickItem(n){
+  const q=you.bag[n],it=items[q.i]
+  if(shop){if(!it.keep&&!q.due)send('sell',{i:n})}
+  else if(it.c)useItem(n)
+  else{train(false);set(true)}
  }
  const paused=!!drill?.paused
  observe.current.controls=touch?'touch':'keyboard'
@@ -302,8 +310,8 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   {you.bag.map((q,n)=>{
    if(!q)return <button key={'g'+n} className={'pocket bag'+n} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
    const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)
-   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)} aria-label={it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
-    onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>useItem(n)}>
+   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?'　點一下賣出，得 '+resale(q)+' 金':it.c?'':'　點一下開啟商店，可賣出')} aria-label={(shop&&!it.keep&&!q.due?'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
+    onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>clickItem(n)}>
     {q.n!=null&&<b>{q.n}</b>}
     {it.c&&cd>0&&<b className="cooldown" style={{'--remain':cd/Math.max(1,it.cd*10)*360+'deg'}}>{Math.ceil(cd/10)}</b>}
    </button>
