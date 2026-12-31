@@ -806,6 +806,8 @@ input::placeholder{color:#97a5b9}
 .killFeed{position:absolute;left:max(10px,env(safe-area-inset-left));top:38%;z-index:7;pointer-events:none;display:grid;gap:6px;max-width:min(70vw,460px)}
 .killFeed p{margin:0;display:grid;gap:1px;font:600 clamp(13px,3.4cqw,18px)/1.25 var(--serif);color:#f2efe6;text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000,0 0 4px #000}
 .killFeed b{font-weight:700}
+.killFeed .joined{overflow-wrap:anywhere}
+.killFeed .joined b:last-child{color:#ffe194}
 .mobilePlay .killFeed{top:30%}
 /* Touch skill wheel (傳說對決 style): circles on an arc around the attack button. */
 .battle .touchControls{--atk:clamp(64px,18cqw,86px);--skill:clamp(46px,12.5cqw,62px)}

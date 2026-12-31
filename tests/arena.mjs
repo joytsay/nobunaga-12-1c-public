@@ -22,6 +22,10 @@ assert(doIt(6,'join',{t:1,hero:1}))
 for(let i=6;i<10;i++)assert(!doIt(i,'join',{t:1,hero:i+8}))
 assert.equal(s.game.units.filter(u=>u.owner).length,10)
 assert(!JSON.stringify(view(s,'id1')).includes('id1'))
+// Every human join is announced once, with name, side and hero. Refused joins and computers are not.
+assert.equal(s.game.arrivals.length,10)
+assert.deepEqual(s.game.arrivals.map(a=>[a.name,a.t,a.hero]),s.players.map(p=>[p.name,p.t,p.hero]))
+assert(!doIt(1,'join',{t:1,hero:13}));assert.equal(s.game.arrivals.length,10,'already seated')
 const migrated=structuredClone(s)
 delete migrated.game.roster
 migrated.players[2].hero=39

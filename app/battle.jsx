@@ -21,13 +21,23 @@ function clock(t){return String(Math.floor(t/600)).padStart(2,'0')+':'+String(Ma
 const colors=['#ff4a39','#658aff','#43e6be','#ce81ff','#f8e338','#ffa05a','#85d754','#e484af','#ccc','#95cffa']
 const sideColors=['#ff9981','#8fd6ff'],unitNames={foot:'足輕',tower:'箭塔',base:'本陣'}
 
+// Who joined, as which hero, on which side. Joins during this player's own loading
+// (their own included) show once the battlefield appears.
+const joinTicks=80
+function JoinFeed({g}){
+ const ready=useRef(g.tick).current
+ const age=a=>g.tick-Math.max(a.at,ready)
+ const live=(g.arrivals||[]).filter(a=>a.at>=ready-150&&age(a)>=0&&age(a)<joinTicks&&heroes[a.hero])
+ return live.map(a=><p key={'join'+a.at+a.id} className="joined" style={{opacity:Math.min(1,(joinTicks-age(a))/12)}}>
+  <span><b style={{color:sideColors[a.t]}}>{a.name}</b> 加入<b style={{color:sideColors[a.t]}}>{teams[a.t]}</b>，扮演 <b>{heroes[a.hero].name}</b></span>
+ </p>)
+}
 // War3-style kill notice: "killer 擊敗 victim", then the victim's rest time.
 function KillFeed({g,info}){
  const name=id=>{const u=g.units.find(a=>a.id===id);return u?.kind==='hero'?info.players.find(p=>p.id===u.owner)?.name||heroes[u.hero].name:null}
  const who=(id,kind,t)=>kind==='hero'&&name(id)?<b style={{color:colors[id]||sideColors[t]}}>{name(id)}</b>:<b style={{color:sideColors[t]}}>{teams[t]}{unitNames[kind]||''}</b>
  const live=(g.feed||[]).filter(f=>g.tick-f.at>=0&&g.tick-f.at<70).slice(-3)
- if(!live.length)return null
- return <div className="killFeed" aria-live="polite">{live.map(f=>{
+ return <div className="killFeed" aria-live="polite"><JoinFeed g={g}/>{live.map(f=>{
   const victim=g.units.find(a=>a.id===f.v),vt=victim?.t??1-f.kt
   return <p key={f.at+'-'+f.v} style={{opacity:Math.min(1,(70-(g.tick-f.at))/12)}}>
    <span>{who(f.k,f.kind,f.kt)} 擊敗 {who(f.v,'hero',vt)}</span>
