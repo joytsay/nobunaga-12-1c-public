@@ -25,6 +25,17 @@ npm start
 | `/?practice=1&effects=1` | 八招戰場演示。按「定格」看招式最明顯的瞬間，左右換招或重播。 |
 | `/?practice=1&model=1` | 織田信長 3D 模型與動畫 |
 
+### 自架公開網址
+
+`scripts/serve-public.mjs` 以 HTTPS 對外提供遊戲，並擋下 Wrangler 的除錯端點。先讓遊戲在本機 8790 埠執行，再啟動代理：
+
+```sh
+npm start -- --port 8790
+TLS_CERT=cert.pem TLS_KEY=key.pem node scripts/serve-public.mjs
+```
+
+預設網址為 `https://主機:4200/121c`，可用 `PUBLIC_PORT`、`PUBLIC_PATH` 和 `ORIGIN_PORT` 調整。
+
 ## 連線移動預測
 
 連線戰場依照 [Cheetah 的 Three.js 教學](https://purrnet.dev/docs/cheetah/getting-started/your-first-game?engine=three-js) 加入本機移動模擬。每個分頁只在本機跑一份 Cheetah 0.56.0，處理十個玩家席位的方向與位置。三維模型由既有的 Three.js 場景繪製。瀏覽器仍透過原房間 API 傳送操作，伺服器以每秒 10 次更新戰局，判定命中與勝負，無須 PurrLay 金鑰或額外房間。
