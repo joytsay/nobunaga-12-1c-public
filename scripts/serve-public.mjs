@@ -1,5 +1,6 @@
-// HTTPS front door for a self-hosted build: PUBLIC_PATH opens the game and
-// root-absolute assets and /api/room pass through to `npm start` on loopback.
+// HTTPS front door for a self-hosted build. Only PUBLIC_PATH opens the game; the
+// root and every other page is a blank 404. Root-absolute assets and /api/room
+// pass through to `npm start` on loopback.
 import https from 'node:https'
 import http from 'node:http'
 import {readFileSync} from 'node:fs'
@@ -12,9 +13,12 @@ https.createServer({cert:readFileSync(TLS_CERT),key:readFileSync(TLS_KEY)},(req,
  // Wrangler's local debugging endpoints can read and write the database.
  if(/^[\\/]*cdn-cgi([\\/]|$)/i.test(path)||path.includes('..')||path.includes('%'))return reply(res,404)
  if(!['GET','HEAD'].includes(req.method)&&!(req.method==='POST'&&path==='/api/room'))return reply(res,405)
- if(path==='/')return reply(res,302,{location:PUBLIC_PATH+url.search})
- const target=path===PUBLIC_PATH||path===PUBLIC_PATH+'/'?'/':url.pathname
+ const entry=path===PUBLIC_PATH||path===PUBLIC_PATH+'/'
+ if(!entry&&/^[\\/]*$/.test(path))return reply(res,404)
+ const target=entry?'/':url.pathname
  const up=http.request({host:'127.0.0.1',port:ORIGIN_PORT,agent,method:req.method,path:target+url.search,headers:req.headers},r=>{
+  // Anything but a file or the API is a page or a redirect to one.
+  if(!entry&&path!=='/api/room'&&(r.statusCode===404||(r.statusCode>=300&&r.statusCode<400&&r.statusCode!==304)||/html|x-component/.test(r.headers['content-type']||''))){r.resume();return reply(res,404)}
   res.writeHead(r.statusCode,r.headers);r.pipe(res)
  })
  up.on('error',()=>res.headersSent?res.destroy():reply(res,502))

@@ -34,7 +34,7 @@ npm start -- --port 8790
 TLS_CERT=cert.pem TLS_KEY=key.pem node scripts/serve-public.mjs
 ```
 
-預設網址為 `https://主機:4200/121c`，可用 `PUBLIC_PORT`、`PUBLIC_PATH` 和 `ORIGIN_PORT` 調整。
+預設網址為 `https://主機:4200/121c`，根網址和其他頁面一律回 404。可用 `PUBLIC_PORT`、`PUBLIC_PATH` 和 `ORIGIN_PORT` 調整。
 
 ## 連線移動預測
 
