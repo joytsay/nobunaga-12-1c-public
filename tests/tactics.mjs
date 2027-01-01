@@ -26,6 +26,14 @@ const spring=lanes[1].at(-1),mid=lanes[1][3]
 {const {g,bot,you,run}=field();run(1);Object.assign(bot,{...mid,next:0});Object.assign(you,lanes[0][1])
  const foot=(id,dx,hp)=>({id,t:0,kind:'foot',x:mid.x+dx,y:mid.y,hp,max:500,atk:1,range:10,speed:0.01,next:1e9,stun:0,guard:0,haste:0,lane:1,way:3})
  g.units.push(foot(900,40,500),foot(901,55,70));run(2,true);assert.equal(g.effects.find(f=>f.from===bot.id)?.to,901)}
+// Changing roads he walks around a tower in the way.
+{const {g,bot,you,run}=field();run(1);const tower=g.units.find(u=>u.kind==='tower'&&u.t===0&&u.lane===1),to=lanes[0][2],d=dist(tower,to)
+ Object.assign(you,to);Object.assign(bot,{x:tower.x-(to.x-tower.x)/d*300,y:tower.y-(to.y-tower.y)/d*300,lane:0,rotating:true,way:5})
+ for(let i=0;i<500&&bot.rotating;i++){run(1);you.hp=you.max;assert(dist(bot,tower)>tower.range-15)}
+ assert(!bot.rotating,'stuck at the tower')}
+// An open keep comes before the hero who heals at its spring.
+{const {g,bot,you,run}=field();run(1);g.units=g.units.filter(u=>u.kind!=='tower'||u.t);const keep=g.units.find(u=>u.kind==='base'&&!u.t),foot=()=>{if(!g.units.some(u=>u.id===950))g.units.push({id:950,t:1,kind:'foot',x:keep.x+60,y:keep.y-60,hp:9e5,max:9e5,atk:0,range:1,speed:.01,next:1e9,stun:0,guard:0,haste:0,lane:1,way:3})}
+ Object.assign(bot,{x:keep.x+200,y:keep.y-180});const hp=keep.hp;for(let i=0;i<150;i++){foot();bot.hp=bot.max;run(1,true)}assert(keep.hp<hp)}
 // He eats what he carries.
 {const {bot,you,run}=field();run(1);Object.assign(bot,{...mid,hp:bot.max*.5});Object.assign(you,lanes[0][1]);bot.bag[0]={i:itemNo.軍糧丸,n:2};const hp=bot.hp;run(6);assert(bot.hp>hp+400);assert.equal(bot.bag[0].n,1)}
 // Base armour: 6 for 織田信長 on the data site, so a blow of 100 costs him 74. Spells ignore it.
