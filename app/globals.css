@@ -552,7 +552,7 @@ input::placeholder{color:#97a5b9}
 .battle footer.warTable{align-items:stretch;position:relative;display:grid;grid-template-columns:24% 44%;justify-content:end;grid-template-rows:100%;gap:2%;padding:10px 1.6% calc(5px + var(--safe));isolation:isolate;background:#121110 url(/hide.webp) center/auto 100%;box-shadow:inset 0 0 9px 6px #000;border:0}
 .warTable:before{content:'';position:absolute;top:0;left:0;right:0;height:10px;background:url(/spikes.webp) right top/44% 100% no-repeat,url(/trim.webp) center/auto 100%;border-top:1px solid #8a7660}
 .funds{position:absolute;left:1.7%;bottom:calc(5px + var(--safe));width:27.5%;height:28px;display:flex;align-items:center;justify-content:center;gap:2px;font:bold clamp(11px,3.3cqw,17px) Georgia;color:#f9eaab;background:#100a07;border:2px ridge #966633}
-.funds img{width:16%}.funds small{font:clamp(10px,2.8cqw,14px) var(--serif);color:#f7cc40}
+.funds img{width:16%}.funds small{white-space:nowrap;font:clamp(10px,2.8cqw,14px) var(--serif);color:#f7cc40}
 .general{background:black;display:flex;flex-direction:column;min-height:0;position:relative;align-items:stretch;border:2px ridge #503727;justify-content:space-between;box-shadow:0 0 0 2px #160e09;text-align:center}
 .general button{display:block;flex:1 1 0;height:0;min-height:0;width:100%;padding:0}
 .general img{height:100%;width:100%;object-fit:fill}
@@ -940,7 +940,7 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
 @keyframes learnPulse{50%{outline-color:#3f8f3a}}
 @media(orientation:landscape) and (min-aspect-ratio:4/3){.glyph .skillRank{font-size:max(9px,calc(var(--cell) * .15))}}
 /* Press-and-hold explanation bubble. */
-.pressTip{position:fixed;z-index:60;transform:translate(-50%,-100%);max-width:min(78vw,300px);padding:7px 10px;background:#0b0907f2;border:1px solid #c9a35c;border-radius:4px;color:#f6e7c2;font:13px/1.45 var(--serif);box-shadow:0 4px 14px #000a;pointer-events:none;white-space:pre-wrap;animation:tipIn .15s ease-out}
+.pressTip{position:fixed;z-index:60;transform:translate(-50%,-100%);width:max-content;max-width:min(78vw,300px);padding:7px 10px;background:#0b0907f2;border:1px solid #c9a35c;border-radius:4px;color:#f6e7c2;font:13px/1.45 var(--serif);box-shadow:0 4px 14px #000a;pointer-events:none;white-space:pre-wrap;animation:tipIn .15s ease-out}
 @keyframes tipIn{from{opacity:0;transform:translate(-50%,-90%)}}
 .battle button{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 /* Summon command bar (雜賀眾 and other summons). */
@@ -989,7 +989,7 @@ button.status:hover{color:#fff3cf}
 .orderGrid .pocket.spent{filter:brightness(.55)}
 .orderGrid .pocket.aiming{outline:2px solid #5fff18}
 /* Sold, until the horse collects it. */
-.saleTag{position:absolute;inset:0 0 auto;padding:1px 0;font-style:normal;font-weight:700;font-size:clamp(9px,2.4cqw,12px);line-height:1.2;text-align:center;white-space:nowrap;color:#ffe2a0;background:#2a1d0ce0;pointer-events:none}
+.saleTag{z-index:1;position:absolute;inset:0 0 auto;padding:1px 0;font-style:normal;font-weight:700;font-size:clamp(9px,2.4cqw,12px);line-height:1.2;text-align:center;white-space:nowrap;color:#ffe2a0;background:#2a1d0ce0;pointer-events:none}
 .battle .store{width:min(430px,95%);display:flex;flex-direction:column;overflow:hidden}
 .store .purse{margin-left:auto;margin-right:10px;color:var(--gold);font-size:15px}
 .store .sellHint{margin:4px 0 0;font-size:12px;color:#cdb98a}
@@ -1038,3 +1038,10 @@ button.status:hover{color:#fff3cf}
 .orderGrid.arranging .pocket.dropHere{outline:3px solid #8bfe81;filter:brightness(1.35)}
 @media(prefers-reduced-motion:no-preference){.liftedItem{animation:liftUp .16s ease-out}}
 @keyframes liftUp{from{transform:translate(-50%,-50%);filter:none}}
+@media(orientation:landscape) and (min-aspect-ratio:4/3){.saleTag{font-size:clamp(8px,calc(var(--cell) * .3),12px)}}
+/* Phone landscape: too low for a list inside the shop, so the whole shop scrolls. */
+@media(orientation:landscape) and (max-height:500px){
+ .battle .store{overflow:auto;touch-action:pan-y;overscroll-behavior:contain;padding-top:0}
+ .store .head{position:sticky;top:0;z-index:2;background:#0e1b22;padding-top:8px}
+ .store .shelf{flex:none;overflow:visible}
+}

@@ -57,6 +57,8 @@ function Ledger({g,info,u}){
   <div><h5>被誰擊殺</h5>{fell.length?fell.map(([k,n,c])=><p key={k}>{n}<b>× {c}</b></p>):<p className="none">尚無</p>}</div>
  </div>
 }
+// Keeps the description bubble, at most 300 wide, on the screen.
+const tipX=x=>{const half=Math.min(158,innerWidth/2);return Math.min(innerWidth-half,Math.max(half,x))}
 function Muster({info,loaded}){
  return <section className="muster" role="status">
   <span className="versionTag musterVersion">v{gameVersion}</span>
@@ -203,7 +205,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
    press.fired=true;cancelTarget()
    lifted.current={n,i:q.i,w:r.width,x,y,id:e.pointerId,by:e.pointerType,held:true,from:start,moved:false}
    raise(lifted.current);hover(n);sound('select',.7)
-   clearTimeout(hide);setTip({text:itemNote(q.i)+'\n拖到或點選要放的格子',x:Math.min(innerWidth-110,Math.max(110,x)),y:r.top-r.height*.6})
+   clearTimeout(hide);setTip({text:itemNote(q.i)+'\n拖到或點選要放的格子',x:tipX(x),y:r.top-r.height*.6})
   }
   const down=e=>{
    const l=lifted.current
@@ -226,7 +228,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
     if(!text)return
     press.fired=true
     const r=b.getBoundingClientRect()
-    setTip({text,x:Math.min(innerWidth-110,Math.max(110,r.left+r.width/2)),y:r.top-6})
+    setTip({text,x:tipX(r.left+r.width/2),y:r.top-6})
     clearTimeout(hide);hide=setTimeout(()=>setTip(null),3200)
    },550)
   }
@@ -273,9 +275,14 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  }
  const commands=useRef(); commands.current=send
  // A lesson stays on the card until the server answers; closing at once showed the skill as 未學 for a moment.
- const [taught,teach]=useState(null),mastery=i=>i===4?you.attr||0:you.ranks[i],spent=taught&&you.points<=1
- const lesson=useRef(); lesson.current=i=>{if(spent)return;teach({i,rank:mastery(i)});send('learn',{i})}
- const learned=taught&&mastery(taught.i)>taught.rank
+ const [taught,teach]=useState(null),mastery=i=>i===4?you.attr||0:you.ranks[i]
+ const learned=taught&&mastery(taught.i)>taught.rank,spent=taught&&!learned&&you.points<=1
+ const lesson=useRef(); lesson.current=i=>{
+  if(spent)return
+  // A key can ask for what the buttons refuse: the answer says why, nothing is taught.
+  if(i===4||learnable(i))teach({i,rank:mastery(i)})
+  send('learn',{i})
+ }
  useEffect(()=>{
   if(!taught)return
   if(learned){teach(null);if(!you.points)train(false);return}
@@ -395,7 +402,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   {you.bag.map((q,n)=>{
    if(!q)return <button key={'g'+n} className={'pocket bag'+n+(lift&&over===n?' dropHere':'')} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
    const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)
-   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')+(lift?.n===n?' lifted':lift&&over===n?' dropHere':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?sellNote(q):q.sale?'　等馬中':it.c?'':'　點一下開啟商店，可賣出')+'　長按可換格子'} aria-label={(shop&&!it.keep&&!q.due?q.sale?'取消賣出':'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')+(q.sale?'，等馬中':'')} disabled={paused}
+   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready&&!q.sale?' spent':'')+(target===10+n?' aiming':'')+(lift?.n===n?' lifted':lift&&over===n?' dropHere':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?sellNote(q):q.sale?'　等馬中':it.c?'':'　點一下開啟商店，可賣出')+'　長按可換格子'} aria-label={(shop&&!it.keep&&!q.due?q.sale?'取消賣出':'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')+(q.sale?'，等馬中':'')} disabled={paused}
     onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>clickItem(n)}>
     {q.n!=null&&<b>{q.n}</b>}
     {q.sale&&<em className="saleTag">等馬中</em>}
