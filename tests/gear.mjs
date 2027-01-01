@@ -91,6 +91,16 @@ for(const extra of [{target:true},{hunt:true}]){
 {const d=field('織田信長',['打刀','雷之卷']),{u}=d;assert(!d.send('buy',{i:itemNo.舞雷刀},true));assert.equal(u.bag.filter(Boolean).length,2);assert.equal(d.send('sell',{i:0},true),'等待馬匹送來合成')
  assert.equal(quote(u.bag,itemNo.舞雷刀).used.length,0);for(let k=0;k<4;k++)assert(!d.send('buy',{i:itemNo.長槍},true));assert.equal(d.send('buy',{i:itemNo.長槍},true),'物品欄已滿')
  handOver(d.g,u);assert.equal(u.bag.filter(Boolean).length,5)}
+// Slots can be rearranged at any time; items keep their counts and what they give, and parts on order are still the ones used up.
+{const d=field('織田信長',['長槍','清酒','打刀']),{u,g}=d,at=()=>u.bag.map(q=>q&&items[q.i].name),put=(i,to)=>d.send('arrange',{i,to})
+ const gives=JSON.stringify(mods(g,u)),sake=u.bag[1];assert(!put(0,1));assert.deepEqual(at(),['清酒','長槍','打刀',null,null,null]);assert.equal(u.bag[0],sake)
+ assert(!put(2,5));assert.deepEqual(at(),['清酒','長槍',null,null,null,'打刀']);assert.equal(JSON.stringify(mods(g,u)),gives,'same strength')
+ const before=JSON.stringify(u.bag);assert.equal(put(3,0),'這一格是空的');for(const [i,to] of [[0,6],[0,-1],[6,0],[0,1.5],[0,'1'],[0],[0,0]])put(i,to);assert.equal(JSON.stringify(u.bag),before)
+ u.hp=0;assert(!put(5,2));assert.deepEqual(at(),['清酒','長槍','打刀',null,null,null])}
+for(const ride of [0,20]){const d=field('織田信長',['打刀','雷之卷','長槍','太刀']),{u}=d,home=spring(u.t),at=()=>u.bag.map(q=>q&&items[q.i].name)
+ Object.assign(u,{x:home.x+(u.t?-700:700),y:home.y});assert(!d.send('buy',{i:itemNo.舞雷刀},true));d.run(ride);assert.equal(!!u.horse?.load,ride>0)
+ assert(!d.send('arrange',{i:0,to:2},true));assert(!d.send('arrange',{i:1,to:5},true));assert.deepEqual(at(),['長槍',null,'打刀','太刀',null,'雷之卷']);assert.equal(d.send('sell',{i:2},true),'等待馬匹送來合成')
+ d.run(70);assert.deepEqual(at().filter(Boolean).sort(),['太刀','舞雷刀','長槍'].sort());assert(u.bag.every(q=>!q?.due))}
 // Fallen on the way: the horse waits at the spring and nothing is lost.
 {const d=field(),{u,g}=d;assert(!d.send('buy',{i:itemNo.長槍},true));d.run(20);Object.assign(u,{hp:0,revive:g.tick+60,fallen:g.tick});d.run(50);assert(u.horse.load?.length);d.run(40);assert.equal(items[u.bag[0].i].name,'長槍')}
 

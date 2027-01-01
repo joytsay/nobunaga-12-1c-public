@@ -18,6 +18,9 @@ function parse(v){
     if((v.type==='cast'||v.type==='use')&&validIndex(v.i,v.type==='use'?6:4)&&Number.isFinite(v.x)&&Number.isFinite(v.y))return {type:v.type,i:v.i,x:v.x,y:v.y,...(Number.isSafeInteger(v.target)?{target:v.target}:{})}
     if(validIndex(v.i,{use:6,sell:6,learn:5}[v.type]??items.length))return {type:v.type,i:v.i}
     break
+   case 'arrange':
+    if(validIndex(v.i,6)&&validIndex(v.to,6))return {type:'arrange',i:v.i,to:v.to}
+    break
    case 'squad':
     return {type:'squad',follow:v.follow===true,...(Number.isFinite(v.x)&&Number.isFinite(v.y)?{x:v.x,y:v.y}:{}),...(Number.isSafeInteger(v.target)?{target:v.target}:{}),...(Array.isArray(v.ids)?{ids:v.ids.filter(Number.isSafeInteger).slice(0,12)}:{})}
    case 'hold':return {type:'hold'}

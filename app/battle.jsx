@@ -161,6 +161,19 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   else{train(false);set(true)}
  }
  const paused=!!drill?.paused
+ const [lift,raise]=useState(null),[over,hover]=useState(null),lifted=useRef(null),shield=useRef()
+ const still=paused||!!g.winSide||!!overlay||score,frozen=useRef();frozen.current=still
+ function float(l){
+  const el=shield.current,o=el?.getBoundingClientRect()
+  if(o){el.firstChild.style.left=l.x-o.left+'px';el.firstChild.style.top=l.y-o.top+'px'}
+ }
+ function settle(to){
+  const l=lifted.current
+  if(!l)return
+  lifted.current=null;raise(null);hover(null);setTip(null)
+  if(to!=null&&to!==l.n){commands.current('arrange',{i:l.n,to});sound('order',.8)}
+ }
+ useEffect(()=>{if(lift&&(still||you.bag[lift.n]?.i!==lift.i))settle()})
  observe.current.controls=touch?'touch':'keyboard'
  if(err)observe.current.camera='flat'
  useEffect(()=>{const timer=setTimeout(()=>introduce(false),2900);return()=>clearTimeout(timer)},[])
@@ -172,15 +185,40 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  // On touch the W E R T labels show for a few seconds, then fade into each skill's level.
  // With a keyboard they stay, and the level sits in the opposite corner.
  useEffect(()=>{if(waiting)return;const t=setTimeout(()=>showRanks(true),4500);return()=>clearTimeout(t)},[waiting])
- // Press and hold any button (without dragging) to read what it does.
+ // Press and hold any button (without dragging) to read what it does. A carried item also
+ // lifts out of its slot: drag it to another one, or let go and then pick the slot.
  useEffect(()=>{
   const el=root.current
-  let timer,hide,start=null
+  let timer,hide,spent,start=null
+  const slots=()=>[...el.querySelectorAll('.orderGrid .pocket')]
+  const slotAt=e=>{const n=slots().findIndex(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});return n<0?null:n}
+  // The click that follows a release belongs to the hold.
+  const swallow=()=>{press.fired=true;clearTimeout(spent);spent=setTimeout(()=>{press.fired=false},300)}
+  const pick=(b,n,e)=>{
+   const q=self.current.bag[n]
+   if(!q||frozen.current)return
+   const r=b.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2
+   press.fired=true;cancelTarget()
+   lifted.current={n,i:q.i,w:r.width,x,y,id:e.pointerId,by:e.pointerType,held:true,from:start,moved:false}
+   raise(lifted.current);hover(n);sound('select',.7)
+   clearTimeout(hide);setTip({text:itemNote(q.i)+'\n拖到或點選要放的格子',x:Math.min(innerWidth-110,Math.max(110,x)),y:r.top-r.height*.6})
+  }
   const down=e=>{
-   clearTimeout(timer);press.fired=false;start=null;setTip(null)
+   const l=lifted.current
+   if(l){
+    e.preventDefault();e.stopPropagation()
+    if(l.held)return
+    // A second press picks the slot, by tap or by another drag.
+    setTip(null);press.fired=true;clearTimeout(spent)
+    Object.assign(l,{held:true,again:true,id:e.pointerId,by:e.pointerType,cancel:e.button===2||slotAt(e)==null})
+    return
+   }
+   clearTimeout(timer);clearTimeout(spent);press.fired=false;start=null;setTip(null)
    const b=e.target.closest?.('button')
    if(!b||!el.contains(b))return
-   start=[e.clientX,e.clientY]
+   start=[e.clientX,e.clientY,e.pointerId]
+   const slot=slots().indexOf(b)
+   if(slot>=0&&self.current.bag[slot]){if(!e.button)timer=setTimeout(()=>pick(b,slot,e),400);return}
    timer=setTimeout(()=>{
     const text=b.dataset.tip||b.title||b.getAttribute('aria-label')
     if(!text)return
@@ -190,12 +228,36 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
     clearTimeout(hide);hide=setTimeout(()=>setTip(null),3200)
    },550)
   }
-  const move=e=>{if(start&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10){clearTimeout(timer);start=null}}
-  const up=()=>{clearTimeout(timer);start=null}
-  const click=e=>{if(press.fired){press.fired=false;e.preventDefault();e.stopPropagation()}}
-  el.addEventListener('pointerdown',down,true);addEventListener('pointermove',move,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
+  const move=e=>{
+   const l=lifted.current
+   if(l){
+    if(l.held?e.pointerId!==l.id:e.pointerType!=='mouse')return
+    if(l.held&&!l.again&&!l.moved&&Math.hypot(e.clientX-l.from[0],e.clientY-l.from[1])<=10)return
+    if(!l.moved){l.moved=true;setTip(null)}
+    l.x=e.clientX;l.y=e.clientY;float(l);hover(slotAt(e))
+    return
+   }
+   if(start?.[2]===e.pointerId&&Math.hypot(e.clientX-start[0],e.clientY-start[1])>10){clearTimeout(timer);start=null}
+  }
+  const up=e=>{
+   if(start?.[2]===e.pointerId){clearTimeout(timer);start=null}
+   const l=lifted.current
+   if(!l?.held||e.pointerId!==l.id)return
+   e.stopPropagation();swallow();l.held=false
+   if(e.type==='pointercancel'||l.cancel)settle()
+   else if(l.again||l.moved)settle(slotAt(e))
+  }
+  // Touch browsers ask for a menu on a long press; a right click while dragging cancels.
+  const menu=e=>{
+   if(lifted.current?.held&&!lifted.current.again&&lifted.current.by==='mouse'){swallow();settle()}
+   else if(!lifted.current&&!press.fired&&!e.target.closest?.('.orderGrid .pocket'))return
+   e.preventDefault()
+  }
+  const blur=()=>settle()
+  const click=e=>{if(press.fired||lifted.current){press.fired=false;e.preventDefault();e.stopPropagation()}}
+  addEventListener('contextmenu',menu,true);addEventListener('blur',blur);addEventListener('pointerdown',down,true);addEventListener('pointermove',move,true);addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true)
   el.addEventListener('click',click,true)
-  return()=>{clearTimeout(timer);clearTimeout(hide);el.removeEventListener('pointerdown',down,true);removeEventListener('pointermove',move,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);el.removeEventListener('click',click,true)}
+  return()=>{clearTimeout(timer);clearTimeout(hide);clearTimeout(spent);removeEventListener('contextmenu',menu,true);removeEventListener('blur',blur);removeEventListener('pointerdown',down,true);removeEventListener('pointermove',move,true);removeEventListener('pointerup',up,true);removeEventListener('pointercancel',up,true);el.removeEventListener('click',click,true)}
  },[])
  const lastKill=g.feed?.at(-1),heard=useRef(lastKill?.at)
  useEffect(()=>{if(lastKill&&lastKill.at!==heard.current){heard.current=lastKill.at;if(g.tick-lastKill.at<20){const u=g.units.find(a=>a.id===lastKill.v);sound('slain',u&&u.t===you.t?.62:.8)}}},[lastKill?.at])
@@ -212,6 +274,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   function key(e){
    if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||overlay||g.winSide||waiting)return
    const k=e.key.toLowerCase()
+   if(k==='escape'&&lifted.current){settle();return}
    if(k==='p'&&drill){drill.pause();return}
    if(paused)return
    if(k==='escape'){targetSkill(null);set(false);stats(false);train(false);selectSquad(null)}
@@ -262,6 +325,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  const learnable=i=>{const lvl=you.ranks[i];return you.points>0&&lvl<h.skills[i].cost.length&&you.level>=skillLevel(you,i).level}
  return <div ref={root} className={'battle'+(touch&&!err?' mobilePlay':'')}>
  {tip&&<div className="pressTip" role="tooltip" style={{left:tip.x,top:tip.y}}>{tip.text}</div>}
+ {lift&&<div ref={el=>{shield.current=el;if(el)float(lift)}} className={'liftShield '+(lift.by==='mouse'?'':'byTouch')}><i className="liftedItem" style={{...itemArt(lift.i),width:lift.w,height:lift.w}}/></div>}
  {crew.length>0&&target==null&&!g.winSide&&<div className={'squadBar'+(squad?' active':'')}>
   <button onClick={()=>{selectSquad(squad?null:crew.map(a=>a.id));sound('select',.7)}} title={squad?'改回操控武將':'選取召喚部隊，之後點地面或敵軍下令'}>{squad?'指揮中':'指揮'} 部隊 ×{squad?squad.length:crew.length}</button>
   {squad&&<><button onClick={()=>{send('squad',{ids:squad,follow:true});selectSquad(null);sound('order',.8)}} title="部隊回到武將身邊跟隨"><Footprints/>跟隨</button><button aria-label="取消指揮" title="取消指揮" onClick={()=>selectSquad(null)}><X/></button></>}
@@ -316,11 +380,11 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
  </div>
  {/* Command card, 4 × 3 like Warcraft III. Portrait: items 1–3 and 5–7, + (learn) at 8, W E R T below.
      Landscape: the six items form their own 2 × 3 block and the card keeps only + and W E R T. */}
- <div className={'orderGrid'+(!touch?' keyed':ranked?' ranked':'')+(upgrading?' learning':'')}>
+ <div className={'orderGrid'+(!touch?' keyed':ranked?' ranked':'')+(upgrading?' learning':'')+(lift?' arranging':'')}>
   {you.bag.map((q,n)=>{
-   if(!q)return <button key={'g'+n} className={'pocket bag'+n} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
+   if(!q)return <button key={'g'+n} className={'pocket bag'+n+(lift&&over===n?' dropHere':'')} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
    const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)
-   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?'　點一下賣出，得 '+resale(q)+' 金':it.c?'':'　點一下開啟商店，可賣出')} aria-label={(shop&&!it.keep&&!q.due?'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
+   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')+(lift?.n===n?' lifted':lift&&over===n?' dropHere':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?'　點一下賣出，得 '+resale(q)+' 金':it.c?'':'　點一下開啟商店，可賣出')+'　長按可換格子'} aria-label={(shop&&!it.keep&&!q.due?'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
     onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>clickItem(n)}>
     {q.n!=null&&<b>{q.n}</b>}
     {it.c&&cd>0&&<b className="cooldown" style={{'--remain':cd/Math.max(1,it.cd*10)*360+'deg'}}>{Math.ceil(cd/10)}</b>}
