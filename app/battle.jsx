@@ -69,7 +69,6 @@ function Muster({info,loaded}){
   <div className="bronze"><i style={{width:Math.max(0,loaded/9*100)+'%'}}/><span>載入</span></div>
  </section>
 }
-function art(col,row){return {backgroundPosition:(col*100/3)+'% '+(row*50)+'%'}}
 // Icons of all items in one sheet, twelve to a row.
 const iconRows=Math.ceil((Math.max(...items.map(q=>q.icon))+1)/12)
 const itemArt=i=>({backgroundImage:'url(/gear.webp)',backgroundSize:'1200% '+iconRows*100+'%',backgroundPosition:items[i].icon%12/11*100+'% '+Math.floor(items[i].icon/12)/(iconRows-1)*100+'%'})
@@ -273,6 +272,15 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   sound('attack',.88)
  }
  const commands=useRef(); commands.current=send
+ // A lesson stays on the card until the server answers; closing at once showed the skill as 未學 for a moment.
+ const [taught,teach]=useState(null),mastery=i=>i===4?you.attr||0:you.ranks[i],spent=taught&&you.points<=1
+ const lesson=useRef(); lesson.current=i=>{if(spent)return;teach({i,rank:mastery(i)});send('learn',{i})}
+ const learned=taught&&mastery(taught.i)>taught.rank
+ useEffect(()=>{
+  if(!taught)return
+  if(learned){teach(null);if(!you.points)train(false);return}
+  const t=setTimeout(()=>teach(null),2000);return()=>clearTimeout(t)
+ },[taught,learned])
  useEffect(()=>{
   function key(e){
    if(e.repeat||e.metaKey||e.ctrlKey||e.altKey||overlay||g.winSide||waiting)return
@@ -285,7 +293,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
    if(k==='o'){set(false);train(v=>!v)}
    if(upgrading){
     const slot=h.slots.find(({key})=>e.code==='Key'+key||(!e.code&&k===key.toLowerCase()))
-    if(slot){e.preventDefault();commands.current('learn',{i:slot.i});if(self.current.points<=1)train(false);return}
+    if(slot){e.preventDefault();lesson.current(slot.i);return}
    }
    if(shop||score)return
    if(k==='s'&&err)commands.current('hold')
@@ -395,21 +403,22 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
    </button>
   })}
   {upgrading?(()=>{const lvl=you.attr||0,full=lvl>=bonusStats.max,locked=skillsOpen(you)
-   return <button className="sigil attrCross cell4" disabled={paused||!you.points||full||locked}
+   return <button className={'sigil attrCross cell4'+(taught?.i===4?' taught':'')} disabled={paused||!you.points||full||locked}
     title={'屬性加成　等級 '+lvl+'/'+bonusStats.max+'　每級生命 +'+bonusStats.hp+'、法力 +'+bonusStats.mp+'、攻擊 +'+bonusStats.atk+(locked?'　已解鎖技能全部滿級後才能學習':'')}
-    aria-label="學習屬性加成" onClick={()=>{send('learn',{i:4});if(you.points<=1)train(false)}}><b>{full?'滿':locked?'鎖':lvl}</b></button>})()
+    aria-label="學習屬性加成" onClick={()=>lesson.current(4)}><b>{full?'滿':locked?'鎖':lvl}</b></button>})()
    :<i className="slotBlank cell4" aria-hidden="true"/>}
-  {upgrading?<button className="sigil trainSkill cancelLearn" aria-label="取消學習" title="取消學習（Esc）" onClick={()=>train(false)}><X/></button>
-   :<button className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="學習技能" title={'學習技能（O）'+(you.points?'　可用點數 '+you.points:'　升級後獲得點數')} disabled={paused} style={art(3,1)} onClick={()=>{set(false);train(true)}}>{you.points>0&&<b>{you.points}</b>}</button>}
+  {/* Keys keep the two modes from sharing buttons, so no style of one fades into the other. */}
+  {upgrading?<button key="cancel" className="sigil trainSkill cancelLearn" aria-label="取消學習" title="取消學習（Esc）" onClick={()=>train(false)}><X/></button>
+   :<button key="train" className={'sigil trainSkill'+(you.points?' canTrain':'')} aria-label="學習技能" title={'學習技能（O）'+(you.points?'　可用點數 '+you.points:'　升級後獲得點數')} disabled={paused} onClick={()=>{set(false);train(true)}}>{you.points>0&&<b>{you.points}</b>}</button>}
   {h.slots.map(({key,i},n)=>{
    const s=skillLevel(you,i),again=you.buffs?.some(b=>b.free===s.id&&b.end>g.tick),cd=again?0:Math.ceil((you.cd[i]-g.tick)/10),fresh=!you.ranks[i],locked=you.level<s.level||fresh
    if(upgrading){
     const lvl=you.ranks[i],max=h.skills[i].cost.length,full=lvl>=max,next=h.skills[i].tips[lvl]||s.tip
-    return <button key={s.id} className={'sigil glyph learnGlyph k'+n+(learnable(i)?' canTrain':'')} style={skillArt(s)}
+    return <button key={'learn'+s.id} className={'sigil glyph learnGlyph k'+n+(taught?.i===i?' taught':learnable(i)&&!spent?' canTrain':'')} style={skillArt(s)}
      aria-label={'學習 '+key+' '+s.name} aria-keyshortcuts={key} disabled={paused||!learnable(i)}
      title={key+' '+s.name+'　等級 '+lvl+'/'+max+(full?'　已滿級':you.level<s.level?'　需 '+s.level+' 級':'　下一級：'+next)}
-     onClick={()=>{send('learn',{i});if(you.points<=1)train(false)}}>
-     <span className="learnPlus" aria-hidden="true">{full?'':'+'}</span><span className="skillKey">{key}</span><span className="skillState">{full?'滿級':you.level<s.level?'Lv'+s.level:lvl+'/'+max}</span>
+     onClick={()=>lesson.current(i)}>
+     {learnable(i)&&!spent&&<span className="learnPlus" aria-hidden="true"/>}<span className="skillKey">{key}</span><span className="skillState">{full?'滿級':you.level<s.level?'Lv'+s.level:lvl+'/'+max}</span>
     </button>
    }
    const status=you.level<s.level?'Lv'+s.level:fresh?'未學':s.passive?'被動':''
