@@ -5,7 +5,7 @@ import {action,advance,migrateRoom,handOver,spring} from '../lib/arena.js'
 import {heroes} from '../lib/heroes.js'
 import {mods,veiled} from '../lib/craft.js'
 import {goods} from '../lib/goods.js'
-import {items,itemNo,quote,wishes,relics} from '../lib/gear.js'
+import {items,itemNo,quote,wishes,relics,ordered} from '../lib/gear.js'
 import {techniques} from '../lib/techniques.js'
 function field(name='織田信長',bag=[]){
  const h=heroes.find(h=>h.name===name),t=h.side===1?1:0,s={players:[],game:null}
@@ -144,4 +144,22 @@ for(const wait of [0,5,20]){const d=field('織田信長',['長槍']),{u}=d;away(
 // A horse saved by the former rules carries no money and no order list.
 {const d=field('織田信長',['長槍']),{u}=d;away(d);const from=purse(d);u.horse={...spring(u.t),out:false,at:0,n:1};delete u.orders;migrateRoom(d.s);d.run(2);assert(!u.horse);assert.equal(purse(d),from);d.send('sell',{i:0},true);until(d,()=>!u.bag[0]);until(d,()=>!u.horse)}
 
+// Parts bought but still on the way count as paid, queued or already on the horse.
+const held=u=>u.bag.filter(Boolean).map(q=>items[q.i].name)
+for(const wait of [0,40]){
+ const d=field(),{u}=d;u.coins=1e5;for(const n of ['打刀','雷之卷'])assert(!d.send('buy',{i:itemNo[n]},true))
+ d.run(wait);assert.equal(ordered(u).length,2);assert.equal(quote(u.bag,itemNo.舞雷刀,ordered(u)).cost,350)
+ const c=u.coins;assert(!d.send('buy',{i:itemNo.舞雷刀},true));assert.equal(c-u.coins,350,'paid once '+wait)
+ assert.deepEqual(ordered(u).map(o=>items[o.i].name),['舞雷刀'])
+ d.run(600);assert.deepEqual(held(u),['舞雷刀']);assert(!u.bag.some(q=>q?.due));assert(!ordered(u).length)
+}
+// One part carried, one under way; then a piece made from a piece that is itself under way.
+{const d=field('織田信長',['打刀']),{u}=d;d.send('buy',{i:itemNo.雷之卷},true);assert.equal(quote(u.bag,itemNo.舞雷刀,ordered(u)).cost,350)
+ assert(!d.send('buy',{i:itemNo.舞雷刀},true));assert(u.bag.find(Boolean).due);handOver(d.g,u);assert.deepEqual(held(u),['舞雷刀'])}
+{const plain=i=>!items[i].open&&items[i].parts.every(plain),top=items.findIndex((q,i)=>plain(i)&&q.parts.some(k=>items[k].parts.length)),k=items[top].parts.find(k=>items[k].parts.length)
+ const d=field(),{u}=d;for(const p of items[k].parts)assert(!d.send('buy',{i:p}));assert(!d.send('buy',{i:k},true));assert(u.bag.some(q=>q?.due))
+ assert.equal(quote(u.bag,top,ordered(u)).cost,items[top].cost-items[k].cost);assert(!d.send('buy',{i:top},true));handOver(d.g,u);assert.deepEqual(held(u),[items[top].name])}
+// With every slot spoken for there is still room for what replaces an order.
+{const d=field(),{u}=d;for(const n of ['打刀',...Array(5).fill('長槍')])assert(!d.send('buy',{i:itemNo[n]},true));assert.equal(d.send('buy',{i:itemNo.長槍},true),'物品欄已滿')
+ assert(!d.send('buy',{i:itemNo.舞雷刀},true));handOver(d.g,u);assert.equal(held(u).length,6)}
 console.log('Verified '+items.length+' items, '+used+' of them usable')

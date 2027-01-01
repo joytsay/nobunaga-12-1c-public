@@ -78,7 +78,7 @@ const sellNote=q=>q.sale?'　等馬中：馬匹收走並回到溫泉後得 '+res
 // The merchants: shelves on top, what they sell below. Crafted goods show their parts.
 function Store({you,tick,paused,send,close}){
  const [shelf,browse]=useState(0),[open,look]=useState(null)
- const have=i=>you.bag.some(q=>q?.i===i&&!q.sale)
+ const have=i=>you.bag.some(q=>q?.i===i&&!q.sale)||ordered(you).some(o=>o.i===i)
  return <aside className="frame store"><div className="head"><h3>軍備商店</h3><b className="purse">{you.coins} 金</b><button aria-label="關閉商店" onClick={close}><X/></button></div>
   {ordered(you).length>0&&<p className="courier" role="status"><i/>馬匹配送中：{ordered(you).map(o=>items[o.i].name).join('、')}</p>}
   {wares(you).length>0&&<p className="courier" role="status"><i/>馬匹來收：{wares(you).map(q=>items[q.i].name).join('、')}</p>}
@@ -88,7 +88,7 @@ function Store({you,tick,paused,send,close}){
   <div className="shelfRow" role="tablist">{shelfNames.map((name,i)=><button key={name} role="tab" aria-selected={shelf===i} onClick={()=>{browse(i);look(null)}}>{name}</button>)}</div>
   <div className="shelf">{items.map((q,i)=>{
    if(q.shelf!==shelf)return null
-   const {cost}=quote(you.bag,i),no=refusal(you,i,tick)
+   const {cost}=quote(you.bag,i,ordered(you)),no=refusal(you,i,tick)
    return <div key={i} className={'item'+(no?' out':'')}>
     <button className="itemInfo" aria-expanded={open===i} title={itemNote(i)} onClick={()=>look(open===i?null:i)}><i className="pocket" style={itemArt(i)}/><span>{q.name}<small>{q.text}</small>{q.c&&(q.mana>0||q.cd>0)&&<small className="dim">{q.mana>0&&'法力 '+q.mana+'　'}{q.cd>0&&'冷卻 '+q.cd+' 秒'}</small>}
      {q.parts.length>0&&<small className="parts">{q.parts.map((k,n)=><em key={n} className={have(k)?'got':''}>{items[k].name} {items[k].cost}</em>)}{q.scroll>0&&<em>製作單 {q.scroll}</em>}</small>}</span></button>
