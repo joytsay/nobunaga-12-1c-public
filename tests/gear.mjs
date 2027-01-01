@@ -9,8 +9,8 @@ import {items,itemNo,quote,wishes,relics} from '../lib/gear.js'
 import {techniques} from '../lib/techniques.js'
 function field(name='織田信長',bag=[]){
  const h=heroes.find(h=>h.name===name),t=h.side===1?1:0,s={players:[],game:null}
- // Purchases are handed over at once here; the ride itself is tested below.
- const send=(type,d={},ride=false)=>{const e=action(s,'p',{type,...d},s.game?.last??0);if(type==='buy'&&!e&&!ride)handOver(s.game,s.game.units.find(a=>a.owner));return e}
+ // Purchases and sales are settled at once here; the ride itself is tested below.
+ const send=(type,d={},ride=false)=>{const e=action(s,'p',{type,...d},s.game?.last??0);if(['buy','sell'].includes(type)&&!e&&!ride)handOver(s.game,s.game.units.find(a=>a.owner));return e}
  send('login',{name:'測試'});assert(!send('join',{hero:h.face,t}))
  const g=s.game,u=g.units.find(a=>a.owner),v=g.units.find(a=>a.kind==='hero'&&a.t!==t)
  g.units=g.units.filter(a=>a===u||a===v||a.kind==='base');g.paired=false;g.tick=4000;g.last=4e5
@@ -93,5 +93,55 @@ for(const extra of [{target:true},{hunt:true}]){
  handOver(d.g,u);assert.equal(u.bag.filter(Boolean).length,5)}
 // Fallen on the way: the horse waits at the spring and nothing is lost.
 {const d=field(),{u,g}=d;assert(!d.send('buy',{i:itemNo.長槍},true));d.run(20);Object.assign(u,{hp:0,revive:g.tick+60,fallen:g.tick});d.run(50);assert(u.horse.load?.length);d.run(40);assert.equal(items[u.bag[0].i].name,'長槍')}
+// Selling takes the horse too: marked, collected where he stands, paid once it is home.
+const carried=u=>u.bag.map(q=>q&&items[q.i].name),away=d=>{const home=spring(d.u.t);Object.assign(d.u,{x:home.x+(d.u.t?-600:600),y:home.y,coins:0});return home}
+// Runs tick by tick until the condition holds; returns how many ticks that took.
+const until=(d,ok,max=200)=>{for(let k=0;k<max;k++){if(ok())return k;d.run(1)}assert.fail('never happened: '+ok)}
+const purse=d=>d.u.coins-Math.floor(d.g.tick/10)*6 // without the steady income
+{const d=field('織田信長',['能量鋼']),{u}=d;away(d);const max=u.max,i=itemNo.能量鋼,worth=Math.floor(items[i].cost*.8),from=purse(d)
+ assert(!d.send('sell',{i:0},true));assert.equal(u.bag[0].sale,true);assert.equal(purse(d),from);assert(!u.horse)
+ assert.equal(d.send('sell',{i:1},true),'這一格是空的')
+ const there=until(d,()=>!u.bag[0]);assert(there>30&&there<40,'12 to load, 22 to walk: '+there)
+ assert.equal(u.max,max-250,'worked until collected');assert.equal(u.horse.cash,worth);assert.equal(purse(d),from,'not paid yet')
+ const back=until(d,()=>!u.horse);assert(back>30&&back<40,'and home: '+back);assert.equal(purse(d),from+worth)
+ d.run(150);assert.equal(purse(d),from+worth,'paid once');assert(!u.horse)}
+// Called off: before it leaves, and on the way, when it turns around with nothing.
+for(const wait of [0,5,20]){const d=field('織田信長',['長槍']),{u}=d;away(d);const from=purse(d)
+ assert(!d.send('sell',{i:0},true));if(wait)d.run(wait);assert(!d.send('sell',{i:0},true));assert(!('sale' in u.bag[0]))
+ until(d,()=>!u.horse,40);d.run(60);assert.deepEqual(carried(u).filter(Boolean),['長槍']);assert.equal(purse(d),from);assert(!u.horse)}
+// Called off and marked again while it turns around: the next trip gets it.
+{const d=field('織田信長',['長槍']),{u}=d;away(d);d.send('sell',{i:0},true);d.run(20);d.send('sell',{i:0},true);d.run(2);assert(!u.horse.out);d.send('sell',{i:0},true);until(d,()=>!u.bag[0]);until(d,()=>!u.horse)}
+// One trip for both. A slot is free only once its item is gone; a piece that uses a part fits at any time.
+{const d=field('織田信長',['打刀','長槍','長槍','長槍','長槍','長槍']),{u}=d;away(d);u.coins=1e5
+ assert(!d.send('sell',{i:1},true));assert.equal(d.send('buy',{i:itemNo.太刀},true),'物品欄已滿')
+ assert(!d.send('buy',{i:itemNo.舞雷刀},true));const from=purse(d);until(d,()=>!u.bag[1])
+ assert.deepEqual(carried(u),['舞雷刀',null,'長槍','長槍','長槍','長槍']);assert(!d.send('buy',{i:itemNo.太刀},true))
+ until(d,()=>!u.horse);assert.equal(purse(d),from+Math.floor(items[itemNo.長槍].cost*.8)-items[itemNo.太刀].cost)
+ until(d,()=>u.bag[1]);assert.equal(carried(u)[1],'太刀')}
+// A marked part is no part any more, a one-of-a-kind stays one until it is gone.
+{const d=field('織田信長',['打刀','雷之卷','褶裙']),{u}=d;assert.equal(quote(u.bag,itemNo.舞雷刀).used.length,2);d.send('sell',{i:0},true);d.send('sell',{i:2},true)
+ assert.deepEqual(quote(u.bag,itemNo.舞雷刀).used,[1]);assert.equal(d.send('buy',{i:itemNo.褶裙},true),'同類物品只能持有一件');handOver(d.g,u);assert(!d.send('buy',{i:itemNo.褶裙},true))}
+// Supplies bought while the old pile is for sale come as a new pile, even into a full bag.
+{const d=field('織田信長',['軍糧丸','長槍','長槍','長槍','長槍','長槍']),{u}=d;away(d);u.coins=1e5;u.bag[0].n=1
+ d.send('sell',{i:0},true);assert(!d.send('buy',{i:itemNo.軍糧丸},true));const from=purse(d);until(d,()=>u.horse?.cash)
+ assert.deepEqual(u.bag[0],{i:itemNo.軍糧丸,n:2});assert.equal(u.horse.cash,Math.floor(items[itemNo.軍糧丸].cost*.4));const c=u.horse.cash;until(d,()=>!u.horse);assert.equal(purse(d),from+c)
+ // Called off on the way: they join the pile.
+ d.send('sell',{i:0},true);d.send('buy',{i:itemNo.軍糧丸},true);d.run(20);d.send('sell',{i:0},true);d.run(60);assert.equal(u.bag[0].n,4);assert.equal(u.bag.filter(Boolean).length,6)}
+// Used up while waiting: nothing to sell, nothing paid.
+{const d=field('織田信長',['軍糧丸']),{u}=d;away(d);u.bag[0].n=1;const from=purse(d);d.send('sell',{i:0},true);d.run(15);assert(!d.use());assert.equal(u.bag[0],null);until(d,()=>!u.horse,40);assert.equal(purse(d),from)}
+// Marked while it is out counts for this trip, marked while it walks home for the next.
+{const d=field('織田信長',['長槍','太刀','薙刀']),{u}=d;away(d);d.send('sell',{i:0},true);d.run(20);d.send('sell',{i:1},true);until(d,()=>!u.bag[0]);assert.equal(u.bag[1],null)
+ const c=u.horse.cash,from=purse(d);assert.equal(c,Math.floor(items[itemNo.長槍].cost*.8)+Math.floor(items[itemNo.太刀].cost*.8));d.run(3);d.send('sell',{i:2},true)
+ until(d,()=>!u.horse);assert(u.bag[2].sale);assert.equal(purse(d),from+c);until(d,()=>!u.bag[2]);until(d,()=>!u.horse);assert.equal(purse(d),from+c+Math.floor(items[itemNo.薙刀].cost*.8))}
+// Fallen before it arrives: it waits at the spring and collects when he wakes. Fallen afterwards: paid all the same.
+{const d=field('織田信長',['長槍']),{u,g}=d;away(d);const from=purse(d),worth=Math.floor(items[itemNo.長槍].cost*.8);d.send('sell',{i:0},true);d.run(20)
+ Object.assign(u,{hp:0,revive:g.tick+60,fallen:g.tick});d.run(55);assert(u.bag[0].sale&&u.horse.out);assert.equal(purse(d),from);until(d,()=>!u.horse,60);assert.equal(u.bag[0],null);assert.equal(purse(d),from+worth)}
+{const d=field('織田信長',['長槍']),{u,g}=d;away(d);const from=purse(d);d.send('sell',{i:0},true);until(d,()=>!u.bag[0]);Object.assign(u,{hp:0,revive:g.tick+200,fallen:g.tick});until(d,()=>!u.horse,60);assert(u.hp<=0);assert.equal(purse(d),from+Math.floor(items[itemNo.長槍].cost*.8))}
+// Fallen with something for sale: no horse leaves for him.
+{const d=field('織田信長',['長槍']),{u,g}=d;Object.assign(u,{hp:0,revive:g.tick+50,fallen:g.tick});assert(!d.send('sell',{i:0},true));d.run(30);assert(!u.horse);until(d,()=>u.horse)}
+// What may not be sold.
+{const d=field('織田信長',['洞察寶石']);assert.equal(d.send('sell',{i:0},true),'此物品不得售回');assert(!d.u.bag[0].sale)}
+// A horse saved by the former rules carries no money and no order list.
+{const d=field('織田信長',['長槍']),{u}=d;away(d);const from=purse(d);u.horse={...spring(u.t),out:false,at:0,n:1};delete u.orders;migrateRoom(d.s);d.run(2);assert(!u.horse);assert.equal(purse(d),from);d.send('sell',{i:0},true);until(d,()=>!u.bag[0]);until(d,()=>!u.horse)}
 
 console.log('Verified '+items.length+' items, '+used+' of them usable')

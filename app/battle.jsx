@@ -3,7 +3,7 @@ import {useState,useEffect,useRef} from 'react'
 import {techniques} from '../lib/techniques'
 import {mods,wears} from '../lib/craft'
 import {heroes,portrait,teams,skillLevel,emblem,bonusStats,skillsOpen} from '../lib/heroes'
-import {items,shelfNames,quote,refusal,ordered,resale,itemTimer} from '../lib/gear'
+import {items,shelfNames,quote,refusal,ordered,wares,resale,itemTimer} from '../lib/gear'
 import {lanes,shield} from '../lib/arena'
 import {world} from '../lib/atlas'
 import {gameVersion} from '../lib/version'
@@ -74,14 +74,17 @@ function art(col,row){return {backgroundPosition:(col*100/3)+'% '+(row*50)+'%'}}
 const iconRows=Math.ceil((Math.max(...items.map(q=>q.icon))+1)/12)
 const itemArt=i=>({backgroundImage:'url(/gear.webp)',backgroundSize:'1200% '+iconRows*100+'%',backgroundPosition:items[i].icon%12/11*100+'% '+Math.floor(items[i].icon/12)/(iconRows-1)*100+'%'})
 const itemNote=i=>{const q=items[i];return q.name+'　'+q.text+(q.c&&(q.mana||q.cd)?'　'+[q.mana?'法力 '+q.mana:'',q.cd?'冷卻 '+q.cd+' 秒':''].filter(Boolean).join('、'):'')}
+const sellNote=q=>q.sale?'　等馬中：馬匹收走並回到溫泉後得 '+resale(q)+' 金，點一下取消賣出':'　點一下賣出，馬匹來收，回到溫泉後得 '+resale(q)+' 金'
 // The merchants: shelves on top, what they sell below. Crafted goods show their parts.
 function Store({you,tick,paused,send,close}){
  const [shelf,browse]=useState(0),[open,look]=useState(null)
- const have=i=>you.bag.some(q=>q?.i===i)
+ const have=i=>you.bag.some(q=>q?.i===i&&!q.sale)
  return <aside className="frame store"><div className="head"><h3>軍備商店</h3><b className="purse">{you.coins} 金</b><button aria-label="關閉商店" onClick={close}><X/></button></div>
   {ordered(you).length>0&&<p className="courier" role="status"><i/>馬匹配送中：{ordered(you).map(o=>items[o.i].name).join('、')}</p>}
-  <p className="sellHint">點自己的物品賣出，得八成價</p>
-  <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||q.due||items[q.i].keep} title={itemNote(q.i)+(items[q.i].keep?'':'　點一下賣出，得 '+resale(q)+' 金')} aria-label={'賣出'+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':q.due?'合成中':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
+  {wares(you).length>0&&<p className="courier" role="status"><i/>馬匹來收：{wares(you).map(q=>items[q.i].name).join('、')}</p>}
+  {you.horse?.cash>0&&<p className="courier" role="status"><i/>馬匹帶回 {you.horse.cash} 金</p>}
+  <p className="sellHint">點自己的物品賣出，得八成價。馬匹來收，回到溫泉後入帳</p>
+  <div className="ownRow">{you.bag.map((q,n)=>q?<button key={n} disabled={paused||q.due||items[q.i].keep} className={q.sale?'forSale':''} title={itemNote(q.i)+(items[q.i].keep||q.due?'':sellNote(q))} aria-label={(q.sale?'取消賣出':'賣出')+items[q.i].name} onClick={()=>send('sell',{i:n})}><i className="pocket" style={itemArt(q.i)}/><small>{items[q.i].keep?'—':q.due?'合成中':q.sale?'等馬中':'賣 '+resale(q)}</small></button>:<span key={n} className="slotBlank"/>)}</div>
   <div className="shelfRow" role="tablist">{shelfNames.map((name,i)=><button key={name} role="tab" aria-selected={shelf===i} onClick={()=>{browse(i);look(null)}}>{name}</button>)}</div>
   <div className="shelf">{items.map((q,i)=>{
    if(q.shelf!==shelf)return null
@@ -153,7 +156,7 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   if(it.t!=='self'&&u.itemReady&&(!touch||it.t==='point'||it.t==='line')){clearHold();aim(null);targetSkill(10+n);return}
   targetSkill(null);commands.current('use',{i:n})
  }
- // With the shop open a click on a carried item sells it. Gear without an effect opens the shop.
+ // With the shop open a click on a carried item sells it, or calls the sale off. Gear without an effect opens the shop.
  function clickItem(n){
   const q=you.bag[n],it=items[q.i]
   if(shop){if(!it.keep&&!q.due)send('sell',{i:n})}
@@ -320,9 +323,10 @@ export default function Battle({info,send,back,roster,guide,overlay,drill,observ
   {you.bag.map((q,n)=>{
    if(!q)return <button key={'g'+n} className={'pocket bag'+n} title="空物品欄 · 開啟軍備商店" aria-label="空物品欄，開啟軍備商店" disabled={paused} onClick={()=>{train(false);set(true)}}/>
    const it=items[q.i],cd=(you.itemReady[itemTimer(q.i)]||0)-g.tick,ready=it.c&&cd<=0&&you.mana>=it.mana&&!((it.charge||it.stock)&&!q.n)
-   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?'　點一下賣出，得 '+resale(q)+' 金':it.c?'':'　點一下開啟商店，可賣出')} aria-label={(shop&&!it.keep&&!q.due?'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')} disabled={paused}
+   return <button key={'g'+n} className={'pocket hasItem bag'+n+(it.c?'':' passive')+(it.c&&!ready?' spent':'')+(target===10+n?' aiming':'')} style={itemArt(q.i)} title={(it.c?'【'+(n+1)+'】':'')+itemNote(q.i)+(it.keep||q.due?'':shop?sellNote(q):q.sale?'　等馬中':it.c?'':'　點一下開啟商店，可賣出')} aria-label={(shop&&!it.keep&&!q.due?q.sale?'取消賣出':'賣出':'')+it.name+(q.n!=null?' × '+q.n:'')+(q.sale?'，等馬中':'')} disabled={paused}
     onPointerEnter={e=>{if(it.c&&e.pointerType==='mouse')aim(10+n)}} onPointerLeave={()=>aim(null)} onClick={()=>clickItem(n)}>
     {q.n!=null&&<b>{q.n}</b>}
+    {q.sale&&<em className="saleTag">等馬中</em>}
     {it.c&&cd>0&&<b className="cooldown" style={{'--remain':cd/Math.max(1,it.cd*10)*360+'deg'}}>{Math.ceil(cd/10)}</b>}
    </button>
   })}
