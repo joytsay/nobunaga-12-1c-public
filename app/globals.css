@@ -697,6 +697,8 @@ input::placeholder{color:#97a5b9}
 .team.t0{--theme:#ffa298}.team.t0>button{background:#78292a55}.team.t1{--theme:#87ccff}.team.t1>button{background:#164a7455}
 .battle header .blue{color:#ff9981}.battle header .red{color:#8fd6ff}
 .orderGrid .trainSkill{grid-area:2/4}
+/* Only the cross itself: its cell on the sheet also holds a strip of wooden frame. */
+.trainSkill:not(.cancelLearn){background-size:462% 343%;background-position:96.9% 48%}
 .orderGrid .glyph{grid-row:3;isolation:isolate}
 .orderGrid .glyph:disabled{opacity:1;filter:none}
 .orderGrid .glyph:disabled:not(.passive):not(:has(.cooldown)):before,.orderGrid .glyph.locked:before{content:"";position:absolute;inset:0;background:#07080c55}
@@ -780,8 +782,8 @@ input::placeholder{color:#97a5b9}
 .battle .storeGroup{margin:8px 0 2px;font-size:13px;color:#c9a24b;letter-spacing:.2em;border-bottom:1px solid #c1933255}
 .item .gearSeal{display:grid;place-items:center}
 .attrCross{background:#120d04!important;box-shadow:0 0 0 1px #c19332!important}
-.attrCross:before,.attrCross:after{content:'';position:absolute;left:50%;top:50%;background:linear-gradient(#ffe36a,#e0a91c);box-shadow:0 0 6px #ffd23f99;transform:translate(-50%,-50%)}
-.attrCross:before{width:24%;height:70%}.attrCross:after{width:70%;height:24%}
+.attrCross:before{content:'';position:absolute;inset:15%;background:linear-gradient(#ffe36a,#e0a91c);clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+.orderGrid .attrCross:disabled{opacity:1;filter:grayscale(.85) brightness(.6)}
 /* Build version tag: main menu top centre, loading screen top right */
 .versionTag{position:absolute;z-index:40;font:600 12px/1 var(--serif);letter-spacing:.08em;color:#f3dfa8;background:#0d0b08b3;border:1px solid #c1933299;border-radius:3px;padding:4px 7px;pointer-events:none;text-shadow:none}
 .menuVersion{top:calc(env(safe-area-inset-top) + 6px);right:calc(env(safe-area-inset-right) + 10px)}
@@ -931,11 +933,12 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
 .orderGrid.ranked .glyph:not(.learnGlyph):has(.skillRank) .skillKey{opacity:0}
 .orderGrid.ranked .glyph .skillRank{opacity:1}
 .orderGrid.keyed .glyph .skillRank{opacity:1;top:0;right:0;bottom:auto;left:auto}
-.learnGlyph .learnPlus{position:absolute;top:2%;right:6%;color:#a5ff6e;font:900 clamp(16px,5cqw,26px)/1 Georgia,serif;text-shadow:0 0 4px #000,0 0 6px #3f9c1a}
+.learnGlyph .learnPlus{position:absolute;top:0;right:0;width:36%;aspect-ratio:1;background:linear-gradient(#a5ff6e,#a5ff6e) center/64% 20% no-repeat,linear-gradient(#a5ff6e,#a5ff6e) center/20% 64% no-repeat,#100b06e8}
 .orderGrid .learnGlyph:disabled{filter:grayscale(.85) brightness(.55)}
-.orderGrid.learning .learnGlyph.canTrain{animation:learnPulse 1.2s ease-in-out infinite}
-@keyframes learnPulse{50%{outline-color:#d8ff9a;filter:brightness(1.5)}}
-@media(orientation:landscape) and (min-aspect-ratio:4/3){.learnGlyph .learnPlus{font-size:calc(var(--cell) * .38)}.glyph .skillRank{font-size:max(9px,calc(var(--cell) * .15))}}
+.orderGrid .learnGlyph.canTrain{filter:none;animation:learnPulse 1.2s ease-in-out infinite}
+.orderGrid .taught,.orderGrid .taught:disabled{outline:2px solid #ffe36a;filter:none;z-index:1}
+@keyframes learnPulse{50%{outline-color:#3f8f3a}}
+@media(orientation:landscape) and (min-aspect-ratio:4/3){.glyph .skillRank{font-size:max(9px,calc(var(--cell) * .15))}}
 /* Press-and-hold explanation bubble. */
 .pressTip{position:fixed;z-index:60;transform:translate(-50%,-100%);max-width:min(78vw,300px);padding:7px 10px;background:#0b0907f2;border:1px solid #c9a35c;border-radius:4px;color:#f6e7c2;font:13px/1.45 var(--serif);box-shadow:0 4px 14px #000a;pointer-events:none;white-space:pre-wrap;animation:tipIn .15s ease-out}
 @keyframes tipIn{from{opacity:0;transform:translate(-50%,-90%)}}
