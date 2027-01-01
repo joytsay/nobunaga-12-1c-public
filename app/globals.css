@@ -686,6 +686,9 @@ input::placeholder{color:#97a5b9}
 .company button{display:block;position:relative;background:#120d09;padding:0;overflow:hidden;min-width:0;min-height:0;border:1px solid #846542}
 .company img{height:100%;width:100%;object-fit:cover;object-position:center 35%}
 .company span{position:absolute;bottom:0;inset-inline:0;font:bold clamp(10px,2.82cqw,14px)/1.3 var(--serif);text-shadow:0 1px 2px #000;background:linear-gradient(transparent,#090600e6 32%);padding-top:3px;white-space:nowrap;color:#fff}
+.company .luck{background:radial-gradient(#4a3606,#120c04 78%);border-color:#d9ab2c}
+.company .luck i{display:grid;place-items:center;height:76%;font:normal 900 calc(var(--cell) * .66)/1 Arial,Helvetica,sans-serif;color:#ffd91f;text-shadow:0 0 9px #ffb400b0,0 2px 2px #000}
+.company .luck:disabled i{opacity:.35}
 .company.side2 span{font-size:clamp(9px,2.6cqw,13px)}
 .company button[aria-pressed=true]{outline:2px solid #9bff53;outline-offset:-2px;border-color:#b3fa71;z-index:2}
 .company button[aria-pressed=true] span{color:#b5ff76}

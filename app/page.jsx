@@ -200,10 +200,20 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  const h=heroes[hero],neutral=h.side===2
  const [skill,peek]=useState(null)
  const chosen=skill==null?null:h.skills[skill]
+ const roll=useRef(null)
  const select=i=>{
   const side=heroes[i].side
   if(side!==2&&side!==team)setTeam(side)
   pick(i);peek(null);greet(heroes[i].name)
+ }
+ // A random general for one army: its own and the neutral ones, never the same twice running.
+ const lots=side=>full[side]&&side!==team?[]:heroes.filter(a=>(a.side===side||a.side===2)&&!used.includes(a.face)&&a.face!==hero)
+ const draw=side=>{
+  const pool=lots(side),a=pool[Math.floor(Math.random()*pool.length)]
+  if(!a)return
+  if(side!==team)setTeam(side)
+  pick(a.face);peek(null);greet(a.name)
+  requestAnimationFrame(()=>roll.current?.querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'}))
  }
  const change=t=>{
   if(t!==team)setTeam(t)
@@ -231,12 +241,12 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <div className="skillStrip" aria-label="技能動作預覽">
  {h.slots.map(({key,i,skill:s})=><button aria-pressed={skill===i} key={s.id} onClick={()=>peek(skill===i?null:i)}><em>{key}</em><span>{s.name}{s.passive?'（被動）':''}</span></button>)}
  </div>
- <section className="campRoll" aria-label={heroes.length+' 位武將'}>
+ <section className="campRoll" ref={roll} aria-label={heroes.length+' 位武將'}>
  {[...teams,'中立'].map((name,side)=>{
   const group=heroes.filter(a=>a.side===side)
   return <div className={'company side'+side} key={side} role="group" aria-label={name+'武將 '+group.length+' 位'}>
    <b><img className="emblem" src={emblem(side)} alt=""/>{name}<small>{group.length} 位</small></b>
-   <div>{group.map(a=>{
+   <div>{side<2&&<button className="luck" disabled={!lots(side).length} aria-label={name+'隨機武將'} title="隨機選擇武將" onClick={()=>draw(side)}><i aria-hidden="true">?</i><span>隨機</span></button>}{group.map(a=>{
     const taken=used.includes(a.face),locked=side!==2&&full[side]&&side!==team
     return <button key={a.id} disabled={taken||locked} aria-label={a.name} title={a.name} aria-pressed={hero===a.face} onClick={()=>select(a.face)}>
      <img alt="" src={'/btn-'+a.art+'.png'}/><span>{taken?'已出陣':locked?'已滿':a.name}</span>
