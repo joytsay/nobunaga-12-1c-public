@@ -21,5 +21,18 @@ for(const [n,order] of [{type:'cast',i:1},{type:'cast',i:1},{type:'learn',i:0},{
  assert.deepEqual(JSON.parse(JSON.stringify(next.game)),JSON.parse(JSON.stringify(server.game)))
  base=next
 }
+// A sale, its round trip and the payment as well.
+{
+ base.game.units.find(u=>u.owner===me).bag[1]={i:itemNo['長槍']}
+ let paid=false
+ for(let n=0;n<12;n++){
+  const at=base.now+500,event=n?null:{...command({type:'sell',i:1}),id:me,at},moves=event?[event]:[],server=host()
+  server.game=structuredClone(base.game);applyMoves(server.game,moves,at)
+  const next=unpackRoom(base,roomReply(server,{key:'k',wire:2,rules:rulesVersion,knownRev:base.rev,knownTime:base.now},base.rev+moves.length,at,moves))
+  assert(next);assert.deepEqual(JSON.parse(JSON.stringify(next.game)),JSON.parse(JSON.stringify(server.game)))
+  base=next;const u=base.game.units.find(u=>u.owner===me);if(!n)assert(u.bag[1].sale);paid||=!!u.horse?.cash
+ }
+ const u=base.game.units.find(u=>u.owner===me);assert(paid&&!u.horse&&!u.bag[1])
+}
 assert.equal(command({type:'logout',i:0}),undefined)
 console.log('Verified journaled hero orders replay identically.')
