@@ -1025,3 +1025,13 @@ button.status:hover{color:#fff3cf}
 @keyframes courier{to{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.courier i{animation:none}}
 .orderGrid.keyed .glyph .skillKey{padding:1px 4px 2px;font-size:max(15px,calc(var(--cell,48px) * .32))}
+.orderGrid .pocket{touch-action:none}
+/* An item lifted out of its slot: everything below the shield waits until it is put down. */
+.liftShield{position:fixed;inset:0;z-index:58;cursor:grabbing;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.liftedItem{position:absolute;pointer-events:none;background-repeat:no-repeat;outline:2px solid #ffe08a;transform:translate(-50%,-62%) scale(1.3);filter:drop-shadow(0 14px 9px #000c) brightness(1.15)}
+.byTouch .liftedItem{transform:translate(-50%,-88%) scale(1.3)}
+.orderGrid.arranging .pocket{outline:2px dashed #ffe08a;outline-offset:-2px;filter:none;z-index:2}
+.orderGrid.arranging .pocket.lifted{filter:brightness(.35)}
+.orderGrid.arranging .pocket.dropHere{outline:3px solid #8bfe81;filter:brightness(1.35)}
+@media(prefers-reduced-motion:no-preference){.liftedItem{animation:liftUp .16s ease-out}}
+@keyframes liftUp{from{transform:translate(-50%,-50%);filter:none}}

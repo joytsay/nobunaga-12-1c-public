@@ -33,6 +33,7 @@ test('Two guests move together, inputs expire and actions cannot spend negative 
  assert.equal(r.view('b').error,undefined)
  assert.equal(self(r,'a').bag[0].n,2)
  assert.throws(()=>r.action('a',{type:'buy',i:-1}))
+ assert.throws(()=>r.action('a',{type:'arrange',i:0,to:6}))
  assert.throws(()=>r.input('a',{type:'drive',dx:Infinity,dy:0}))
  assert.throws(()=>r.action('a',{type:'login'}))
 })
