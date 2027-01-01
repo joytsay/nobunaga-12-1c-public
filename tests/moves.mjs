@@ -5,6 +5,8 @@ import {heroes,skillLevel} from '../lib/heroes.js'
 import {mods} from '../lib/craft.js'
 import {actives,moves} from '../lib/moves.js'
 const byName=n=>heroes.find(h=>h.name===n)
+// The dummy is 織田信長. Tips state damage before armour, so he wears none here.
+heroes[0].armor=0
 // One caster at (800,500), one dummy hero 40 units (120 in the map) to the right.
 function duel(name,{level=12,rank=1,gap=40}={}){
  const h=byName(name),t=h.side===1?1:0,s={players:[],game:null}

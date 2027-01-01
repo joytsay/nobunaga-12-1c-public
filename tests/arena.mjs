@@ -142,9 +142,10 @@ for(const t of [0,1])for(const lane of [0,1,2])for(const stick of [false,true]){
  const soldier=g.units.find(a=>a.t===1&&a.kind==='foot')
  const impact=power=>({motion:'bolt',from:soldier.id,to:hero.id,land:g.tick+1,end:g.tick+5,power})
  g.effects.push(impact(soldier.atk));advance(s,2200)
- assert.equal(hero.max-hero.hp,25)
+ // 25 less what 6 armour takes; the cap of 48 comes after armour.
+ assert.equal(hero.max-hero.hp,19)
  g.effects.push(impact(999));advance(s,2300)
- assert.equal(hero.max-hero.hp,73)
+ assert.equal(hero.max-hero.hp,19+48)
 }
 // A bot must wait before engaging and cannot chain casts.
 {

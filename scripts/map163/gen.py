@@ -44,7 +44,7 @@ def blocks(p):
     i=[text(x) for x in re.findall(r'cp_data">([^<]*)<',s)];info=text(re.search(r'class="lvup">([\s\S]*?)</ul>',s)[1])
     num=lambda k:re.search(k+r'\s*([\d.]+)(?:\s*-\s*(\d+))?',info)
     st=[re.match(r'(\d+)\+\(([\d.]+)\)',x).groups() for x in i]
-    lo,hi=num('基礎攻擊').groups();o=dict(id=p,name=HEROES[p],hp=100+25*int(st[0][0]),mp=12*int(st[2][0]),atk=round((int(lo)+int(hi))/2),move=int(num('基礎跑速')[1]),range=int(num('攻擊範圍')[1]),str=int(st[0][0]),agi=int(st[1][0]),int=int(st[2][0]),grow=[float(x[1]) for x in st],raw=[])
+    lo,hi=num('基礎攻擊').groups();o=dict(id=p,name=HEROES[p],hp=100+25*int(st[0][0]),mp=12*int(st[2][0]),atk=round((int(lo)+int(hi))/2),move=int(num('基礎跑速')[1]),armor=int(float(num('基礎護甲')[1])),range=int(num('攻擊範圍')[1]),str=int(st[0][0]),agi=int(st[1][0]),int=int(st[2][0]),grow=[float(x[1]) for x in st],raw=[])
     for b in s.split('class="cp_skill"')[1:]:
         f=[text(x) for x in re.findall(r'(?:cp_hotkey|cp_s_i(?: cp_s_n)?)">([\s\S]*?)</div>',b)]
         d=re.search(r'cp_s_info">([\s\S]*?)</div>',b)
