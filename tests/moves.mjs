@@ -179,7 +179,7 @@ for(const h of heroes)for(const [i,sk] of h.skills.entries()){
  }
 }
 assert.equal(actives.length,heroes.flatMap(h=>h.skills).filter(s=>!s.passive).length)
-assert.equal(Object.keys(moves).length,383)
+assert.equal(Object.keys(moves).length,387)
 
 // Full matches with random line-ups. A JSON copy must replay to the same world.
 let peak=0,seen=new Set(),kills=0
@@ -187,7 +187,7 @@ for(let round=0;round<11;round++){
  const s={players:[],game:null}
  for(let i=0;i<10;i++)action(s,'k'+i,{type:'login',name:'甲'+i},0)
  for(let i=0;i<10;i++){
-  const t=i%2,pool=heroes.filter(h=>(round<8===!!h.legion)&&(h.side===2||h.side===t)&&!s.game?.units.some(u=>u.hero===h.face))
+  const t=i%2,pool=heroes.filter(h=>(round<8===!!h.legion)&&(h.side>1||h.side===t)&&!s.game?.units.some(u=>u.hero===h.face))
   const h=pool.sort((a,b)=>seen.has(a.face)-seen.has(b.face)||(a.face*7+round)%13-(b.face*7+round)%13)[0];seen.add(h.face)
   assert(!action(s,'k'+i,{type:'join',hero:h.face,t},0))
  }

@@ -357,6 +357,7 @@ input::placeholder{color:#97a5b9}
 .factionList{--army:var(--gold)}
 .factionList.side0{--army:#ffa293}
 .factionList.side1{--army:#90caff}
+.factionList.side3{--army:#f58fd0}
 .factionList h3{display:flex;align-items:center;gap:8px;color:var(--army);font-size:19px;border-top:2px solid;padding-top:6px}
 .factionList h3 span{font:14px system-ui;letter-spacing:0;margin-left:auto}
 .factionList p{font-size:14px;color:#c2d0e2;margin:1px 0 8px}
@@ -680,6 +681,9 @@ input::placeholder{color:#97a5b9}
 .company{display:grid;grid-template-columns:13% 1fr;gap:3px;--accent:#de8770;--shade:#60211a}
 .company.side1{--accent:#8ebcf1;--shade:#173d68}
 .company.side2{--accent:#ecca80;--shade:#674d1a}
+.company.side3{--accent:#f58fd0;--shade:#5a1c58}
+.briefStats small{white-space:nowrap}
+.company.side3 b{font-size:clamp(9px,2.6cqw,14px)}
 .company>b{background:linear-gradient(110deg,var(--shade),#0d0b09);color:#fff4cc;display:grid;align-content:center;justify-items:center;font:bold clamp(12px,3.5cqw,17px)/1.3 var(--serif);border-left:2px solid var(--accent)}
 .company small{color:var(--accent);font:600 12px Georgia,var(--serif)}
 .company>div{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:var(--cell);gap:2px}

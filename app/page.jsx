@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState,useRef,useSyncExternalStore} from 'react'
 import {Volume2,VolumeX,Maximize,Minimize,ScrollText,BookOpen,Users,UserRound,Dices,LogOut,Coins,Swords,X,Signal,ChevronLeft,Check,Heart,Footprints,Box,RotateCcw,Play,Pause} from 'lucide-react'
-import {heroes,portrait,teams,defaultHero,canJoin,emblem} from '../lib/heroes'
+import {heroes,portrait,teams,defaultHero,canJoin,emblem,campNames,free} from '../lib/heroes'
 import Battle from './battle'
 import {connectStudio} from '../lib/studio'
 import {castMotion} from '../lib/techniques'
@@ -85,11 +85,11 @@ function HeroList(){
  return <div className="heroBook">
   <div className="heroIndex" hidden={!!hero}>
    <p>共 {heroes.length} 位武將，點選可查看技能。同一場對戰中，每位武將只能由一人選用。</p>
-   <div className="heroFactions">{[...teams,'中立武將'].map((name,side)=>{
+   <div className="heroFactions">{campNames.map((name,side)=>{
     const group=heroes.filter(h=>h.side===side)
     return <section key={name} aria-label={name} className={'factionList side'+side}>
-     <h3><img className="emblem" src={emblem(side)} alt=""/>{name}<span>{group.length} 位{side===2?'共用':'專屬'}</span></h3>
-     <p>{side===2?'兩軍皆可從港口招募':<>加上中立武將，共可選 {heroes.filter(h=>canJoin(h.face,side)).length} 位</>}</p>
+     <h3><img className="emblem" src={emblem(side)} alt=""/>{name}<span>{group.length} 位{free(side)?'共用':'專屬'}</span></h3>
+     <p>{side===3?'本站自創角色，兩軍皆可選用':side===2?'兩軍皆可從港口招募':<>加上共用武將，共可選 {heroes.filter(h=>canJoin(h.face,side)).length} 位</>}</p>
      <div>{group.map(h=><button key={h.id} onClick={e=>{lastButton.current=e.currentTarget;inspect(h)}}>
       <img src={'/btn-'+h.art+'.png'} alt=""/>
       <span>{h.name}{hiddenSwordsmen.has(h.id)&&<small>原版隱藏劍豪</small>}</span>
@@ -100,7 +100,7 @@ function HeroList(){
   {hero&&<article className="heroBio">
    <button autoFocus onClick={()=>inspect(null)}><ChevronLeft size={17}/>返回列表</button>
    <div className="bioTitle"><img alt="" src={'/btn-'+hero.art+'.png'}/>
-    <div><h3>{hero.name}</h3><small>{hero.side===2?'中立武將 · 兩軍共用':teams[hero.side]+'專屬'}{hiddenSwordsmen.has(hero.id)&&' · 原版隱藏劍豪'}</small>
+    <div><h3>{hero.name}</h3><small>{free(hero.side)?(hero.side===2?'中立武將':campNames[hero.side])+' · 兩軍共用':teams[hero.side]+'專屬'}{hiddenSwordsmen.has(hero.id)&&' · 原版隱藏劍豪'}</small>
      <div className="stats"><Heart aria-label="生命"/>{hero.hp}<Swords aria-label="攻擊"/>{hero.atk}<Footprints aria-label="移速"/>{Math.round(hero.speed)}</div>
     </div>
    </div>
@@ -197,17 +197,17 @@ function CampActor({hero,team,skill}){
  return error?<img className="campMissing" alt={heroes[hero].name} src={'/btn-'+heroes[hero].art+'.png'}/>:<><canvas aria-label={heroes[hero].name+' 立體預覽'} ref={c}/><canvas aria-hidden="true" className="campSpell" ref={overlay}/></>
 }
 function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,waiting=false,used=[],money=500,full=[]}){
- const h=heroes[hero],neutral=h.side===2
+ const h=heroes[hero],neutral=free(h.side),crew=h.side===2?'中立武將':campNames[h.side]
  const [skill,peek]=useState(null)
  const chosen=skill==null?null:h.skills[skill]
  const roll=useRef(null)
  const select=i=>{
   const side=heroes[i].side
-  if(side!==2&&side!==team)setTeam(side)
+  if(!free(side)&&side!==team)setTeam(side)
   pick(i);peek(null);greet(heroes[i].name)
  }
  // A random general for one army: its own and the neutral ones, never the same twice running.
- const lots=side=>full[side]&&side!==team?[]:heroes.filter(a=>(a.side===side||a.side===2)&&!used.includes(a.face)&&a.face!==hero)
+ const lots=side=>full[side]&&side!==team?[]:heroes.filter(a=>(a.side===side||free(a.side))&&!used.includes(a.face)&&a.face!==hero)
  const draw=side=>{
   const pool=lots(side),a=pool[Math.floor(Math.random()*pool.length)]
   if(!a)return
@@ -225,29 +225,29 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <div className="campMap"><img alt="" src="/encampment.webp"/></div>
  <div className="campMarks">
  <button className={'marker fort'+(neutral?'':' active')} aria-label="武將帳篷" onClick={()=>change(team)}>武將帳篷</button>
- <button className={'marker port'+(neutral?' active':'')} aria-label="中立港口" onClick={()=>select(heroes.find(a=>a.side===2).face)}>中立港口</button></div>
+ <button className={'marker port'+(h.side===2?' active':'')} aria-label="中立港口" onClick={()=>select(heroes.find(a=>a.side===2).face)}>中立港口</button></div>
  <nav>{teams.map((n,t)=><button key={n} disabled={full[t]&&team!==t} onClick={()=>neutral?setTeam(t):change(t)} aria-pressed={team===t}><img className="emblem" src={emblem(t)} alt=""/>{n}{full[t]?'（已滿）':''}</button>)}</nav>
  <div className="greenRing"/><div className="campActor"><CampActor key={hero} hero={hero} team={team} skill={skill}/></div>
  <button className="inspectUnit" onClick={inspect}><Box size={15}/>查看模型</button>
- <div className="campTip">{chosen?<><b>{chosen.name}　{chosen.passive?'被動':chosen.cost[0]+' 法力　'+chosen.cd[0]+' 秒'}</b><br/>{chosen.tips[0]}</>:neutral?'中立武將可加入兩軍，點上方旗幟換隊':'點武將頭像選角，點技能預覽動作'}</div>
+ <div className="campTip">{chosen?<><b>{chosen.name}　{chosen.passive?'被動':chosen.cost[0]+' 法力　'+chosen.cd[0]+' 秒'}</b><br/>{chosen.tips[0]}</>:neutral?crew+'可加入兩軍，點上方旗幟換隊':'點武將頭像選角，點技能預覽動作'}</div>
  </div>
  <section className="campDeck">
  <div className="campReport"><img className="miniArt" alt="戰場地圖" src="/camp-map.webp"/>
  <div className="briefStats"><strong>{h.name}</strong>
- <small>{neutral?'中立武將':teams[team]} · {h.range===83?'近戰':'遠程'}</small>
+ <small>{crew} · {h.range===83?'近戰':'遠程'}</small>
  <div><img alt="生命" src="/power.webp"/>{h.hp}<span>法力 {h.mp}</span></div>
- </div><img className="badgeArt" alt={neutral?'中立武將':teams[team]} src={emblem(neutral?2:team)}/>
+ </div><img className="badgeArt" alt={crew} src={emblem(h.side)}/>
  </div>
  <div className="skillStrip" aria-label="技能動作預覽">
  {h.slots.map(({key,i,skill:s})=><button aria-pressed={skill===i} key={s.id} onClick={()=>peek(skill===i?null:i)}><em>{key}</em><span>{s.name}{s.passive?'（被動）':''}</span></button>)}
  </div>
  <section className="campRoll" ref={roll} aria-label={heroes.length+' 位武將'}>
- {[...teams,'中立'].map((name,side)=>{
+ {campNames.map((name,side)=>{
   const group=heroes.filter(a=>a.side===side)
   return <div className={'company side'+side} key={side} role="group" aria-label={name+'武將 '+group.length+' 位'}>
    <b><img className="emblem" src={emblem(side)} alt=""/>{name}<small>{group.length} 位</small></b>
    <div>{side<2&&<button className="luck" disabled={!lots(side).length} aria-label={name+'隨機武將'} title="隨機選擇武將" onClick={()=>draw(side)}><i aria-hidden="true">?</i><span>隨機</span></button>}{group.map(a=>{
-    const taken=used.includes(a.face),locked=side!==2&&full[side]&&side!==team
+    const taken=used.includes(a.face),locked=!free(side)&&full[side]&&side!==team
     return <button key={a.id} disabled={taken||locked} aria-label={a.name} title={a.name} aria-pressed={hero===a.face} onClick={()=>select(a.face)}>
      <img alt="" src={'/btn-'+a.art+'.png'}/><span>{taken?'已出陣':locked?'已滿':a.name}</span>
     </button>
