@@ -661,8 +661,11 @@ input::placeholder{color:#97a5b9}
 .greenRing{position:absolute;bottom:12%;left:31%;width:38%;height:13%;border-radius:50%;background:radial-gradient(ellipse closest-side,#120e09ab,#20150952 50%,transparent)}
 .inspectUnit{position:absolute;right:2%;bottom:15%;font-size:clamp(12px,3.2cqw,15px);background:#090e13c9}
 .campTip{position:absolute;bottom:2%;left:3%;max-width:94%;color:#ffe76e;text-shadow:1px 1px 2px black;font:500 clamp(12px,3.2cqw,15px)/1.45 system-ui}
-.campTip:has(b){color:white;border:2px ridge #a08646;background:#0d161df5;padding:5px 9px;max-height:36%;overflow:auto}
-.campTip b{color:#ffde73}
+/* A skill is explained above the roster, which gives way to it: the figure stays in full view. */
+.campList{display:flex;flex-direction:column;height:33dvh}
+.campSkill{flex:0 1 auto;min-height:0;max-height:62%;overflow:auto;overscroll-behavior:contain;color:#fff;border:2px ridge #a08646;background:#0d161d;padding:5px 9px;font:500 clamp(12px,3.2cqw,15px)/1.45 system-ui}
+.campSkill b{color:#ffde73}
+.campSkill p{margin:0}
 .campDeck{border-top:5px ridge #70482d;background:#100907 url(/slab.webp) center/auto 100%;text-shadow:1px 1px 1px #000}
 .campReport{display:grid;grid-template-columns:29% 1fr 15%;height:clamp(68px,min(20cqw,10.7dvh),105px);background:linear-gradient(90deg,#100b08,#010101,#120a09);align-items:center;overflow:hidden;border-bottom:3px ridge #624124}
 .campReport>img{width:100%;height:100%;max-height:clamp(68px,min(20cqw,10.7dvh),105px);object-fit:cover}
@@ -677,7 +680,7 @@ input::placeholder{color:#97a5b9}
 .skillStrip span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .skillStrip em{font:bold 12px var(--serif);color:#ffdf81;min-width:24px}
 .skillStrip button[aria-pressed=true]{color:#fff4b2;box-shadow:inset 0 0 0 1px #ffc863}
-.campRoll{display:grid;align-content:start;overflow:auto;overscroll-behavior:contain;max-height:33dvh;padding:3px;gap:3px;background:#080605df;--cell:clamp(40px,min(12.6cqw,6.38dvh),64px)}
+.campRoll{display:grid;align-content:start;overflow:auto;overscroll-behavior:contain;flex:1 1 0;min-height:0;padding:3px;gap:3px;background:#080605df;--cell:clamp(40px,min(12.6cqw,6.38dvh),64px)}
 .company{display:grid;grid-template-columns:13% 1fr;gap:3px;--accent:#de8770;--shade:#60211a}
 .company.side1{--accent:#8ebcf1;--shade:#173d68}
 .company.side2{--accent:#ecca80;--shade:#674d1a}
@@ -874,7 +877,8 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
  .campBoard .campField{grid-column:1;grid-row:2;min-height:0}
  .campBoard .campDeck{grid-column:2;grid-row:2;border-top:0;border-left:5px ridge #70482d;display:flex;flex-direction:column;min-height:0;overflow:hidden}
  .campBoard .campDeck>*{flex-shrink:0}
- .campBoard .campRoll{flex:1 1 0;min-height:0;max-height:none;--cell:clamp(30px,min(9.5dvh,calc((46vw - 120px) / 8)),96px)}
+ .campBoard .campDeck .campList{flex:1 1 0;min-height:0;height:auto}
+ .campBoard .campRoll{--cell:clamp(30px,min(9.5dvh,calc((46vw - 120px) / 8)),96px)}
  .campBoard .campRoll span{font-size:clamp(9px,calc(var(--cell) * .2),16px)}
  .campBoard .campRoll .company>b{font-size:clamp(11px,2.4dvh,18px)}
  .campBoard .skillStrip button{min-height:clamp(24px,4.6dvh,38px)}
@@ -883,7 +887,8 @@ button.versionTag:hover,button.versionTag:focus-visible{background:#3a2610e6;bor
 }
 @media(orientation:landscape) and (min-aspect-ratio:4/3) and (max-height:560px){
  .campBoard .campReport .miniArt,.campBoard .campReport .badgeArt{display:none}
- .campBoard .campReport{min-height:0;padding:2px 6px}
+ .campBoard .campReport{min-height:0;padding:2px 6px;height:auto;grid-template-columns:1fr}
+ .campBoard .briefStats{display:flex;align-items:baseline;justify-content:center;gap:2px 10px;flex-wrap:wrap}
  .campBoard .campTop{padding-block:2px}
  .campBoard .deployRow{padding-block:3px}
 }

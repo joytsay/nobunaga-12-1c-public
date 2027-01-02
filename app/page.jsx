@@ -229,7 +229,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <nav>{teams.map((n,t)=><button key={n} disabled={full[t]&&team!==t} onClick={()=>neutral?setTeam(t):change(t)} aria-pressed={team===t}><img className="emblem" src={emblem(t)} alt=""/>{n}{full[t]?'（已滿）':''}</button>)}</nav>
  <div className="greenRing"/><div className="campActor"><CampActor key={hero} hero={hero} team={team} skill={skill}/></div>
  <button className="inspectUnit" onClick={inspect}><Box size={15}/>查看模型</button>
- <div className="campTip">{chosen?<><b>{chosen.name}　{chosen.passive?'被動':chosen.cost[0]+' 法力　'+chosen.cd[0]+' 秒'}</b><br/>{chosen.tips[0]}</>:neutral?crew+'可加入兩軍，點上方旗幟換隊':'點武將頭像選角，點技能預覽動作'}</div>
+ <div className="campTip">{neutral?crew+'可加入兩軍，點上方旗幟換隊':'點武將頭像選角，點技能預覽動作'}</div>
  </div>
  <section className="campDeck">
  <div className="campReport"><img className="miniArt" alt="戰場地圖" src="/camp-map.webp"/>
@@ -241,6 +241,8 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
  <div className="skillStrip" aria-label="技能動作預覽">
  {h.slots.map(({key,i,skill:s})=><button aria-pressed={skill===i} key={s.id} onClick={()=>peek(skill===i?null:i)}><em>{key}</em><span>{s.name}{s.passive?'（被動）':''}</span></button>)}
  </div>
+ <div className="campList">
+ {chosen&&<div className="campSkill" role="status"><b>{chosen.name}　{chosen.passive?'被動':chosen.cost[0]+' 法力　'+chosen.cd[0]+' 秒'}</b><p>{chosen.tips[0]}</p></div>}
  <section className="campRoll" ref={roll} aria-label={heroes.length+' 位武將'}>
  {campNames.map((name,side)=>{
   const group=heroes.filter(a=>a.side===side)
@@ -255,6 +257,7 @@ function Camp({easy,setEasy,team,setTeam,hero,pick,exit,inspect,go,online=false,
   </div>
  })}
  </section>
+ </div>
  <div className="deployRow"><span><img className="emblem" src={emblem(team)} alt=""/>{teams[team]}{online?'　最多 5 對 5':''}</span>
  {!online&&<div className="drillMode" role="group" aria-label="試玩難度">
  {[true,false].map(flag=><button key={String(flag)} aria-pressed={easy===flag} onClick={()=>setEasy(flag)}>{flag?'入門':'標準'}</button>)}
